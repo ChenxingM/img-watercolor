@@ -1,0 +1,16 @@
+{
+  "" : {
+    "const-values" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCLI-545CFD03DB5E609C-testable-t.build/Objects-normal/arm64/PainterlyCLI-545CFD03DB5E609C-testable-primary.swiftconstvalues",
+    "dependencies" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCLI-545CFD03DB5E609C-testable-t.build/Objects-normal/arm64/PainterlyCLI-545CFD03DB5E609C-testable-primary.d",
+    "diagnostics" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCLI-545CFD03DB5E609C-testable-t.build/Objects-normal/arm64/PainterlyCLI-545CFD03DB5E609C-testable-primary.dia",
+    "emit-module-dependencies" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCLI-545CFD03DB5E609C-testable-t.build/Objects-normal/arm64/PainterlyCLI-545CFD03DB5E609C-testable-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCLI-545CFD03DB5E609C-testable-t.build/Objects-normal/arm64/PainterlyCLI-545CFD03DB5E609C-testable-primary-emit-module.dia",
+    "pch" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCLI-545CFD03DB5E609C-testable-t.build/Objects-normal/arm64/PainterlyCLI-545CFD03DB5E609C-testable-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCLI-545CFD03DB5E609C-testable-t.build/Objects-normal/arm64/PainterlyCLI-545CFD03DB5E609C-testable-primary.swiftdeps"
+  },
+  "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCLI/main.swift" : {
+    "index-unit-output-path" : "/PainterlyCore.build/Release/PainterlyCLI-545CFD03DB5E609C-testable-t.build/Objects-normal/arm64/main.o",
+    "llvm-bc" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCLI-545CFD03DB5E609C-testable-t.build/Objects-normal/arm64/main.bc",
+    "object" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCLI-545CFD03DB5E609C-testable-t.build/Objects-normal/arm64/main.o"
+  }
+}

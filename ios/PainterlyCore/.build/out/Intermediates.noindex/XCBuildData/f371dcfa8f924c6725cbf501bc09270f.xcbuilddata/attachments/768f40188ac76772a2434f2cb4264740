@@ -1,0 +1,4 @@
+module PainterlyCore {
+header "PainterlyCore-Swift.h"
+export *
+}

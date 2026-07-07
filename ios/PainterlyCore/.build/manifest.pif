@@ -5,11 +5,11 @@
       "name" : "PainterlyCore",
       "path" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore",
       "projects" : [
-        "de1ee7fc135db088fa262b4d5c5828751567f963e533c1c8ad059057b5360785",
-        "49eea21cdd5fa41fd8ad89b47af94656a91589e48434150e4e5b34d1b1d3c9f6"
+        "a37ad132db94cb4dcc10054460b6a60aa71fea0a56f3deec115b7024e023d8c8",
+        "73a952d7f636381507b6f2bc25531103a1e13a3160e73045b4fe20d248ce2bce"
       ]
     },
-    "signature" : "051263c7f8eabe95c517399277d2b204ab98ec22e58b25231aab2cd09f99f3c3",
+    "signature" : "aa470d870573daaf6d90416dd3667fe8a25fd4c328ad2c6e769068fd9fbb126f",
     "type" : "workspace"
   },
   {
@@ -207,8 +207,8 @@
               {
                 "fileType" : "sourcecode.swift",
                 "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_2::REF_0",
-                "name" : "PainterlyCoreTests.swift",
-                "path" : "PainterlyCoreTests.swift",
+                "name" : "OpsParityTests.swift",
+                "path" : "OpsParityTests.swift",
                 "sourceTree" : "<group>",
                 "type" : "file"
               }
@@ -220,17 +220,33 @@
             "type" : "group"
           },
           {
+            "fileType" : "file",
+            "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_3",
+            "name" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Tests/PainterlyCoreTests/Fixtures",
+            "path" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Tests/PainterlyCoreTests/Fixtures",
+            "sourceTree" : "<absolute>",
+            "type" : "file"
+          },
+          {
+            "fileType" : "file",
+            "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_4",
+            "name" : "$(CONFIGURATION_BUILD_DIR)/PainterlyCore_PainterlyCoreTests.bundle",
+            "path" : "$(CONFIGURATION_BUILD_DIR)/PainterlyCore_PainterlyCoreTests.bundle",
+            "sourceTree" : "<group>",
+            "type" : "file"
+          },
+          {
             "children" : [
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_3::REF_0",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_5::REF_0",
                 "name" : "main.swift",
                 "path" : "main.swift",
                 "sourceTree" : "<group>",
                 "type" : "file"
               }
             ],
-            "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_3",
+            "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_5",
             "name" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCLI",
             "path" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCLI",
             "sourceTree" : "<absolute>",
@@ -240,48 +256,240 @@
             "children" : [
               {
                 "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_4::REF_0",
-                "name" : "PainterlyCore.swift",
-                "path" : "PainterlyCore.swift",
-                "sourceTree" : "<group>",
-                "type" : "file"
-              }
-            ],
-            "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_4",
-            "name" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore",
-            "path" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore",
-            "sourceTree" : "<absolute>",
-            "type" : "group"
-          },
-          {
-            "children" : [
-              {
-                "fileType" : "sourcecode.swift",
-                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_5::REF_0",
-                "name" : "PainterlyCore.swift",
-                "path" : "PainterlyCore.swift",
-                "sourceTree" : "<group>",
-                "type" : "file"
-              }
-            ],
-            "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_5",
-            "name" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore",
-            "path" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore",
-            "sourceTree" : "<absolute>",
-            "type" : "group"
-          },
-          {
-            "children" : [
-              {
-                "fileType" : "sourcecode.swift",
                 "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_0",
+                "name" : "Brushes.swift",
+                "path" : "Brushes.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_1",
+                "name" : "CGImageBridge.swift",
+                "path" : "CGImageBridge.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_2",
+                "name" : "ColorSpaces.swift",
+                "path" : "ColorSpaces.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_3",
+                "name" : "Density.swift",
+                "path" : "Density.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_4",
+                "name" : "FlowMap.swift",
+                "path" : "FlowMap.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_5",
+                "name" : "KMeans.swift",
+                "path" : "KMeans.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_6",
+                "name" : "Ops.swift",
+                "path" : "Ops.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_7",
+                "name" : "Palette.swift",
+                "path" : "Palette.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_8",
+                "name" : "Pipeline.swift",
+                "path" : "Pipeline.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_9",
+                "name" : "RNG.swift",
+                "path" : "RNG.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_10",
+                "name" : "Raster.swift",
+                "path" : "Raster.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_11",
+                "name" : "Strokes.swift",
+                "path" : "Strokes.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_12",
+                "name" : "Types.swift",
+                "path" : "Types.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              }
+            ],
+            "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6",
+            "name" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore",
+            "path" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore",
+            "sourceTree" : "<absolute>",
+            "type" : "group"
+          },
+          {
+            "children" : [
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_0",
+                "name" : "Brushes.swift",
+                "path" : "Brushes.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_1",
+                "name" : "CGImageBridge.swift",
+                "path" : "CGImageBridge.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_2",
+                "name" : "ColorSpaces.swift",
+                "path" : "ColorSpaces.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_3",
+                "name" : "Density.swift",
+                "path" : "Density.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_4",
+                "name" : "FlowMap.swift",
+                "path" : "FlowMap.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_5",
+                "name" : "KMeans.swift",
+                "path" : "KMeans.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_6",
+                "name" : "Ops.swift",
+                "path" : "Ops.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_7",
+                "name" : "Palette.swift",
+                "path" : "Palette.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_8",
+                "name" : "Pipeline.swift",
+                "path" : "Pipeline.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_9",
+                "name" : "RNG.swift",
+                "path" : "RNG.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_10",
+                "name" : "Raster.swift",
+                "path" : "Raster.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_11",
+                "name" : "Strokes.swift",
+                "path" : "Strokes.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              },
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_12",
+                "name" : "Types.swift",
+                "path" : "Types.swift",
+                "sourceTree" : "<group>",
+                "type" : "file"
+              }
+            ],
+            "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_7",
+            "name" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore",
+            "path" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore",
+            "sourceTree" : "<absolute>",
+            "type" : "group"
+          },
+          {
+            "children" : [
+              {
+                "fileType" : "sourcecode.swift",
+                "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_8::REF_0",
                 "name" : "main.swift",
                 "path" : "main.swift",
                 "sourceTree" : "<group>",
                 "type" : "file"
               }
             ],
-            "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_6",
+            "guid" : "PACKAGE:painterlycore::MAINGROUP::REF_8",
             "name" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCLI",
             "path" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCLI",
             "sourceTree" : "<absolute>",
@@ -300,17 +508,18 @@
       "projectIsPackage" : "true",
       "projectName" : "PainterlyCore",
       "targets" : [
-        "c38cc6930977168bea766f5e7fa3440d1a438c9d0758188f516640e711441785",
+        "c473d6892b6aca74cbf1923c2d15898bfa45dac097aa497064c05cd28035e8ae",
+        "08a278336e2293de4db9ec6776dee7ccf92bebdfde9c5dd1967e8c95123cca94",
         "b94be534826616f242b9273fc62e31481b495553e5fe3e858344eca600c3ea0d",
         "3f38a74eb07ff22f9bb18e75de88394253fd4c88bdd4bf60632fc0f54e9c4fb7",
-        "2e38ea3a045c89231f1cb3fa87a268b89d9e987496caadb417332130c3a97df7",
-        "b9342442a6d4c235ffa6f9a626a9eb184930d12e122456a5366f18e0154f3303",
-        "63fbdc6372f52420ad6b2b77aa5272f94f6e51e6374a413879135affda66548f",
-        "4332b3f324ea5efc0ee58347b7077fbc6ab3a4a6fa1b0de3e5fbf02e148bdf37",
+        "248c2e9ae51e19d5ab1ca7b0411c8b351a581b920a4e9b535c98bda981170fe1",
+        "88ac9bb177c27bc9374fe4380b2edf116ca3bfbda300202cfe19a087e49d0aee",
+        "6ed43f1e655226f728c91f1c59897c289efee6372f9506204dc7a80cd7d011e4",
+        "42e9338e4e03c9e7f10e80befa5d6b239ca7fcfe29ce09db608dcb38690ddc11",
         "8188c87dc8abe8eac27e17de04997dc1a5595f1a2020d9116fe38df57239b264"
       ]
     },
-    "signature" : "de1ee7fc135db088fa262b4d5c5828751567f963e533c1c8ad059057b5360785",
+    "signature" : "a37ad132db94cb4dcc10054460b6a60aa71fea0a56f3deec115b7024e023d8c8",
     "type" : "project"
   },
   {
@@ -323,8 +532,9 @@
               "$(inherited)",
               "test"
             ],
+            "COREML_CODEGEN_LANGUAGE" : "Swift",
+            "COREML_COMPILER_CONTAINER" : "swift-package",
             "DRIVERKIT_DEPLOYMENT_TARGET" : "21.0",
-            "GENERATE_EMBED_IN_CODE_ACCESSORS" : "NO",
             "GENERATE_INFOPLIST_FILE" : "YES",
             "GENERATE_RESOURCE_ACCESSORS" : "YES",
             "INDEX_ENABLE_DATA_STORE" : "YES",
@@ -336,6 +546,7 @@
               "$(inherited)"
             ],
             "MACOSX_DEPLOYMENT_TARGET" : "14.0",
+            "PACKAGE_RESOURCE_BUNDLE_NAME" : "PainterlyCore_PainterlyCoreTests",
             "PACKAGE_RESOURCE_TARGET_KIND" : "regular",
             "PRODUCT_BUNDLE_IDENTIFIER" : "painterlycore.PainterlyCoreTests",
             "PRODUCT_MODULE_NAME" : "PainterlyCoreTests",
@@ -344,7 +555,8 @@
             "SDK_VARIANT" : "auto",
             "SKIP_INSTALL" : "NO",
             "SWIFT_ACTIVE_COMPILATION_CONDITIONS" : [
-              "$(inherited)"
+              "$(inherited)",
+              "SWIFT_MODULE_RESOURCE_BUNDLE_AVAILABLE"
             ],
             "SWIFT_DISABLE_PARSE_AS_LIBRARY" : "NO",
             "SWIFT_ENABLE_BARE_SLASH_REGEX" : "NO",
@@ -372,8 +584,9 @@
               "$(inherited)",
               "test"
             ],
+            "COREML_CODEGEN_LANGUAGE" : "Swift",
+            "COREML_COMPILER_CONTAINER" : "swift-package",
             "DRIVERKIT_DEPLOYMENT_TARGET" : "21.0",
-            "GENERATE_EMBED_IN_CODE_ACCESSORS" : "NO",
             "GENERATE_INFOPLIST_FILE" : "YES",
             "GENERATE_RESOURCE_ACCESSORS" : "YES",
             "INDEX_ENABLE_DATA_STORE" : "YES",
@@ -385,6 +598,7 @@
               "$(inherited)"
             ],
             "MACOSX_DEPLOYMENT_TARGET" : "14.0",
+            "PACKAGE_RESOURCE_BUNDLE_NAME" : "PainterlyCore_PainterlyCoreTests",
             "PACKAGE_RESOURCE_TARGET_KIND" : "regular",
             "PRODUCT_BUNDLE_IDENTIFIER" : "painterlycore.PainterlyCoreTests",
             "PRODUCT_MODULE_NAME" : "PainterlyCoreTests",
@@ -393,7 +607,8 @@
             "SDK_VARIANT" : "auto",
             "SKIP_INSTALL" : "NO",
             "SWIFT_ACTIVE_COMPILATION_CONDITIONS" : [
-              "$(inherited)"
+              "$(inherited)",
+              "SWIFT_MODULE_RESOURCE_BUNDLE_AVAILABLE"
             ],
             "SWIFT_DISABLE_PARSE_AS_LIBRARY" : "NO",
             "SWIFT_ENABLE_BARE_SLASH_REGEX" : "NO",
@@ -435,14 +650,29 @@
         {
           "buildFiles" : [
             {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_4",
               "guid" : "PACKAGE-PRODUCT:painterlycore_PainterlyCoreTests.PainterlyCoreTests::BUILDPHASE_1::0",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            }
+          ],
+          "guid" : "PACKAGE-PRODUCT:painterlycore_PainterlyCoreTests.PainterlyCoreTests::BUILDPHASE_1",
+          "type" : "com.apple.buildphase.resources"
+        },
+        {
+          "buildFiles" : [
+            {
+              "guid" : "PACKAGE-PRODUCT:painterlycore_PainterlyCoreTests.PainterlyCoreTests::BUILDPHASE_2::0",
               "platformFilters" : [
 
               ],
               "targetReference" : "PACKAGE-TARGET:PainterlyCore"
             }
           ],
-          "guid" : "PACKAGE-PRODUCT:painterlycore_PainterlyCoreTests.PainterlyCoreTests::BUILDPHASE_1",
+          "guid" : "PACKAGE-PRODUCT:painterlycore_PainterlyCoreTests.PainterlyCoreTests::BUILDPHASE_2",
           "type" : "com.apple.buildphase.frameworks"
         }
       ],
@@ -453,6 +683,12 @@
 
       ],
       "dependencies" : [
+        {
+          "guid" : "PACKAGE-RESOURCE:PainterlyCoreTests",
+          "platformFilters" : [
+
+          ]
+        },
         {
           "guid" : "PACKAGE-TARGET:PainterlyCore",
           "platformFilters" : [
@@ -470,7 +706,98 @@
       "productTypeIdentifier" : "com.apple.product-type.bundle.unit-test",
       "type" : "standard"
     },
-    "signature" : "c38cc6930977168bea766f5e7fa3440d1a438c9d0758188f516640e711441785",
+    "signature" : "c473d6892b6aca74cbf1923c2d15898bfa45dac097aa497064c05cd28035e8ae",
+    "type" : "target"
+  },
+  {
+    "contents" : {
+      "approvedByUser" : "true",
+      "buildConfigurations" : [
+        {
+          "buildSettings" : {
+            "COREML_CODEGEN_LANGUAGE" : "None",
+            "COREML_COMPILER_CONTAINER" : "swift-package",
+            "EXECUTABLE_NAME" : "",
+            "GENERATE_INFOPLIST_FILE" : "YES",
+            "PACKAGE_RESOURCE_TARGET_KIND" : "resource",
+            "PRODUCT_BUNDLE_IDENTIFIER" : "painterlycore.PainterlyCoreTests.resources",
+            "PRODUCT_MODULE_NAME" : "PainterlyCore_PainterlyCoreTests",
+            "PRODUCT_NAME" : "$(TARGET_NAME)",
+            "SDKROOT" : "auto",
+            "SDK_VARIANT" : "auto",
+            "TARGET_NAME" : "PainterlyCore_PainterlyCoreTests",
+            "TARGET_TEMP_DIR_SUFFIX" : "-b"
+          },
+          "guid" : "PACKAGE-RESOURCE:PainterlyCoreTests::BUILDCONFIG_0",
+          "impartedBuildProperties" : {
+            "buildSettings" : {
+
+            }
+          },
+          "name" : "Debug"
+        },
+        {
+          "buildSettings" : {
+            "COREML_CODEGEN_LANGUAGE" : "None",
+            "COREML_COMPILER_CONTAINER" : "swift-package",
+            "EXECUTABLE_NAME" : "",
+            "GENERATE_INFOPLIST_FILE" : "YES",
+            "PACKAGE_RESOURCE_TARGET_KIND" : "resource",
+            "PRODUCT_BUNDLE_IDENTIFIER" : "painterlycore.PainterlyCoreTests.resources",
+            "PRODUCT_MODULE_NAME" : "PainterlyCore_PainterlyCoreTests",
+            "PRODUCT_NAME" : "$(TARGET_NAME)",
+            "SDKROOT" : "auto",
+            "SDK_VARIANT" : "auto",
+            "TARGET_NAME" : "PainterlyCore_PainterlyCoreTests",
+            "TARGET_TEMP_DIR_SUFFIX" : "-b"
+          },
+          "guid" : "PACKAGE-RESOURCE:PainterlyCoreTests::BUILDCONFIG_1",
+          "impartedBuildProperties" : {
+            "buildSettings" : {
+
+            }
+          },
+          "name" : "Release"
+        }
+      ],
+      "buildPhases" : [
+        {
+          "buildFiles" : [
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_3",
+              "guid" : "PACKAGE-RESOURCE:PainterlyCoreTests::BUILDPHASE_0::0",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false",
+              "resourceRule" : "copy"
+            }
+          ],
+          "guid" : "PACKAGE-RESOURCE:PainterlyCoreTests::BUILDPHASE_0",
+          "type" : "com.apple.buildphase.resources"
+        }
+      ],
+      "buildRules" : [
+
+      ],
+      "customTasks" : [
+
+      ],
+      "dependencies" : [
+
+      ],
+      "guid" : "PACKAGE-RESOURCE:PainterlyCoreTests",
+      "name" : "PainterlyCore_PainterlyCoreTests",
+      "productReference" : {
+        "guid" : "PRODUCTREF-PACKAGE-RESOURCE:PainterlyCoreTests",
+        "name" : "PainterlyCore_PainterlyCoreTests",
+        "type" : "file"
+      },
+      "productTypeIdentifier" : "com.apple.product-type.bundle",
+      "type" : "standard"
+    },
+    "signature" : "08a278336e2293de4db9ec6776dee7ccf92bebdfde9c5dd1967e8c95123cca94",
     "type" : "target"
   },
   {
@@ -783,7 +1110,7 @@
           "buildFiles" : [
             {
               "codeSignOnCopy" : "false",
-              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_3::REF_0",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_5::REF_0",
               "guid" : "PACKAGE-PRODUCT:painterlycore_painterly-cli.painterly-cli::BUILDPHASE_0::0",
               "platformFilters" : [
 
@@ -832,7 +1159,7 @@
       "productTypeIdentifier" : "com.apple.product-type.tool",
       "type" : "standard"
     },
-    "signature" : "2e38ea3a045c89231f1cb3fa87a268b89d9e987496caadb417332130c3a97df7",
+    "signature" : "248c2e9ae51e19d5ab1ca7b0411c8b351a581b920a4e9b535c98bda981170fe1",
     "type" : "target"
   },
   {
@@ -946,8 +1273,116 @@
           "buildFiles" : [
             {
               "codeSignOnCopy" : "false",
-              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_4::REF_0",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_0",
               "guid" : "PACKAGE-TARGET:PainterlyCore::BUILDPHASE_0::0",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_1",
+              "guid" : "PACKAGE-TARGET:PainterlyCore::BUILDPHASE_0::1",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_2",
+              "guid" : "PACKAGE-TARGET:PainterlyCore::BUILDPHASE_0::2",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_3",
+              "guid" : "PACKAGE-TARGET:PainterlyCore::BUILDPHASE_0::3",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_4",
+              "guid" : "PACKAGE-TARGET:PainterlyCore::BUILDPHASE_0::4",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_5",
+              "guid" : "PACKAGE-TARGET:PainterlyCore::BUILDPHASE_0::5",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_6",
+              "guid" : "PACKAGE-TARGET:PainterlyCore::BUILDPHASE_0::6",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_7",
+              "guid" : "PACKAGE-TARGET:PainterlyCore::BUILDPHASE_0::7",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_8",
+              "guid" : "PACKAGE-TARGET:PainterlyCore::BUILDPHASE_0::8",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_9",
+              "guid" : "PACKAGE-TARGET:PainterlyCore::BUILDPHASE_0::9",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_10",
+              "guid" : "PACKAGE-TARGET:PainterlyCore::BUILDPHASE_0::10",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_11",
+              "guid" : "PACKAGE-TARGET:PainterlyCore::BUILDPHASE_0::11",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_12",
+              "guid" : "PACKAGE-TARGET:PainterlyCore::BUILDPHASE_0::12",
               "platformFilters" : [
 
               ],
@@ -978,7 +1413,7 @@
       "productTypeIdentifier" : "org.swift.product-type.library.static",
       "type" : "standard"
     },
-    "signature" : "b9342442a6d4c235ffa6f9a626a9eb184930d12e122456a5366f18e0154f3303",
+    "signature" : "88ac9bb177c27bc9374fe4380b2edf116ca3bfbda300202cfe19a087e49d0aee",
     "type" : "target"
   },
   {
@@ -1112,7 +1547,7 @@
           "buildFiles" : [
             {
               "codeSignOnCopy" : "false",
-              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_6::REF_0",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_8::REF_0",
               "guid" : "PACKAGE-TARGET:PainterlyCLI-545CFD03DB5E609C-testable::BUILDPHASE_0::0",
               "platformFilters" : [
 
@@ -1148,7 +1583,7 @@
       "productTypeIdentifier" : "org.swift.product-type.common.object",
       "type" : "standard"
     },
-    "signature" : "4332b3f324ea5efc0ee58347b7077fbc6ab3a4a6fa1b0de3e5fbf02e148bdf37",
+    "signature" : "42e9338e4e03c9e7f10e80befa5d6b239ca7fcfe29ce09db608dcb38690ddc11",
     "type" : "target"
   },
   {
@@ -1318,8 +1753,116 @@
           "buildFiles" : [
             {
               "codeSignOnCopy" : "false",
-              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_5::REF_0",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_0",
               "guid" : "PACKAGE-TARGET:PainterlyCore-2DA811D5DB90794E-dynamic::BUILDPHASE_0::0",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_1",
+              "guid" : "PACKAGE-TARGET:PainterlyCore-2DA811D5DB90794E-dynamic::BUILDPHASE_0::1",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_2",
+              "guid" : "PACKAGE-TARGET:PainterlyCore-2DA811D5DB90794E-dynamic::BUILDPHASE_0::2",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_3",
+              "guid" : "PACKAGE-TARGET:PainterlyCore-2DA811D5DB90794E-dynamic::BUILDPHASE_0::3",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_4",
+              "guid" : "PACKAGE-TARGET:PainterlyCore-2DA811D5DB90794E-dynamic::BUILDPHASE_0::4",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_5",
+              "guid" : "PACKAGE-TARGET:PainterlyCore-2DA811D5DB90794E-dynamic::BUILDPHASE_0::5",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_6",
+              "guid" : "PACKAGE-TARGET:PainterlyCore-2DA811D5DB90794E-dynamic::BUILDPHASE_0::6",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_7",
+              "guid" : "PACKAGE-TARGET:PainterlyCore-2DA811D5DB90794E-dynamic::BUILDPHASE_0::7",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_8",
+              "guid" : "PACKAGE-TARGET:PainterlyCore-2DA811D5DB90794E-dynamic::BUILDPHASE_0::8",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_9",
+              "guid" : "PACKAGE-TARGET:PainterlyCore-2DA811D5DB90794E-dynamic::BUILDPHASE_0::9",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_10",
+              "guid" : "PACKAGE-TARGET:PainterlyCore-2DA811D5DB90794E-dynamic::BUILDPHASE_0::10",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_11",
+              "guid" : "PACKAGE-TARGET:PainterlyCore-2DA811D5DB90794E-dynamic::BUILDPHASE_0::11",
+              "platformFilters" : [
+
+              ],
+              "removeHeadersOnCopy" : "false"
+            },
+            {
+              "codeSignOnCopy" : "false",
+              "fileReference" : "PACKAGE:painterlycore::MAINGROUP::REF_7::REF_12",
+              "guid" : "PACKAGE-TARGET:PainterlyCore-2DA811D5DB90794E-dynamic::BUILDPHASE_0::12",
               "platformFilters" : [
 
               ],
@@ -1349,7 +1892,7 @@
       "productTypeIdentifier" : "com.apple.product-type.library.dynamic",
       "type" : "standard"
     },
-    "signature" : "63fbdc6372f52420ad6b2b77aa5272f94f6e51e6374a413879135affda66548f",
+    "signature" : "6ed43f1e655226f728c91f1c59897c289efee6372f9506204dc7a80cd7d011e4",
     "type" : "target"
   },
   {
@@ -1410,11 +1953,11 @@
       "projectIsPackage" : "true",
       "projectName" : "Aggregate",
       "targets" : [
-        "e8c82fc0c8190682184c198c5265b79272b54600b58d82bd67dae98c7ea7fffa",
-        "fe2cdc6994fd549d292afac8f58f3f778f5947709adaebe2b1e8cd297f98f316"
+        "aee83ca7ff4f40300e76ee9fbf6370fe1ed8d36272b1c96a5e1d556ed52d49cb",
+        "26bc6e467e28397fdd69678597f20cc0495e29f9d7bfcd993d07444b0d67274c"
       ]
     },
-    "signature" : "49eea21cdd5fa41fd8ad89b47af94656a91589e48434150e4e5b34d1b1d3c9f6",
+    "signature" : "73a952d7f636381507b6f2bc25531103a1e13a3160e73045b4fe20d248ce2bce",
     "type" : "project"
   },
   {
@@ -1462,6 +2005,12 @@
           ]
         },
         {
+          "guid" : "PACKAGE-RESOURCE:PainterlyCoreTests",
+          "platformFilters" : [
+
+          ]
+        },
+        {
           "guid" : "PACKAGE-TARGET:PainterlyCoreTests_test_runner",
           "platformFilters" : [
 
@@ -1496,7 +2045,7 @@
       "name" : "AllIncludingTests",
       "type" : "aggregate"
     },
-    "signature" : "e8c82fc0c8190682184c198c5265b79272b54600b58d82bd67dae98c7ea7fffa",
+    "signature" : "aee83ca7ff4f40300e76ee9fbf6370fe1ed8d36272b1c96a5e1d556ed52d49cb",
     "type" : "target"
   },
   {
@@ -1538,6 +2087,12 @@
       ],
       "dependencies" : [
         {
+          "guid" : "PACKAGE-RESOURCE:PainterlyCoreTests",
+          "platformFilters" : [
+
+          ]
+        },
+        {
           "guid" : "PACKAGE-PRODUCT:painterlycore_PainterlyCore.PainterlyCore",
           "platformFilters" : [
 
@@ -1566,7 +2121,7 @@
       "name" : "AllExcludingTests",
       "type" : "aggregate"
     },
-    "signature" : "fe2cdc6994fd549d292afac8f58f3f778f5947709adaebe2b1e8cd297f98f316",
+    "signature" : "26bc6e467e28397fdd69678597f20cc0495e29f9d7bfcd993d07444b0d67274c",
     "type" : "target"
   }
 ]

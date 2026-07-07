@@ -13,6 +13,10 @@ let package = Package(
     targets: [
         .target(name: "PainterlyCore"),
         .executableTarget(name: "PainterlyCLI", dependencies: ["PainterlyCore"]),
-        .testTarget(name: "PainterlyCoreTests", dependencies: ["PainterlyCore"]),
+        .testTarget(
+            name: "PainterlyCoreTests",
+            dependencies: ["PainterlyCore"],
+            resources: [.copy("Fixtures")]
+        ),
     ]
 )

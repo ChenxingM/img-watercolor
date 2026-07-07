@@ -1,0 +1,76 @@
+{
+  "" : {
+    "const-values" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/PainterlyCore-primary.swiftconstvalues",
+    "dependencies" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/PainterlyCore-primary.d",
+    "diagnostics" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/PainterlyCore-primary.dia",
+    "emit-module-dependencies" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/PainterlyCore-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/PainterlyCore-primary-emit-module.dia",
+    "pch" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/PainterlyCore-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/PainterlyCore-primary.swiftdeps"
+  },
+  "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore/Brushes.swift" : {
+    "index-unit-output-path" : "/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Brushes.o",
+    "llvm-bc" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Brushes.bc",
+    "object" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Brushes.o"
+  },
+  "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore/CGImageBridge.swift" : {
+    "index-unit-output-path" : "/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/CGImageBridge.o",
+    "llvm-bc" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/CGImageBridge.bc",
+    "object" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/CGImageBridge.o"
+  },
+  "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore/ColorSpaces.swift" : {
+    "index-unit-output-path" : "/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/ColorSpaces.o",
+    "llvm-bc" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/ColorSpaces.bc",
+    "object" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/ColorSpaces.o"
+  },
+  "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore/Density.swift" : {
+    "index-unit-output-path" : "/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Density.o",
+    "llvm-bc" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Density.bc",
+    "object" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Density.o"
+  },
+  "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore/FlowMap.swift" : {
+    "index-unit-output-path" : "/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/FlowMap.o",
+    "llvm-bc" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/FlowMap.bc",
+    "object" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/FlowMap.o"
+  },
+  "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore/KMeans.swift" : {
+    "index-unit-output-path" : "/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/KMeans.o",
+    "llvm-bc" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/KMeans.bc",
+    "object" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/KMeans.o"
+  },
+  "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore/Ops.swift" : {
+    "index-unit-output-path" : "/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Ops.o",
+    "llvm-bc" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Ops.bc",
+    "object" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Ops.o"
+  },
+  "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore/Palette.swift" : {
+    "index-unit-output-path" : "/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Palette.o",
+    "llvm-bc" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Palette.bc",
+    "object" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Palette.o"
+  },
+  "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore/Pipeline.swift" : {
+    "index-unit-output-path" : "/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Pipeline.o",
+    "llvm-bc" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Pipeline.bc",
+    "object" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Pipeline.o"
+  },
+  "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore/RNG.swift" : {
+    "index-unit-output-path" : "/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/RNG.o",
+    "llvm-bc" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/RNG.bc",
+    "object" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/RNG.o"
+  },
+  "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore/Raster.swift" : {
+    "index-unit-output-path" : "/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Raster.o",
+    "llvm-bc" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Raster.bc",
+    "object" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Raster.o"
+  },
+  "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore/Strokes.swift" : {
+    "index-unit-output-path" : "/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Strokes.o",
+    "llvm-bc" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Strokes.bc",
+    "object" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Strokes.o"
+  },
+  "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/Sources/PainterlyCore/Types.swift" : {
+    "index-unit-output-path" : "/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Types.o",
+    "llvm-bc" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Types.bc",
+    "object" : "/Users/chenxing/Documents/Develop/img-watercolor/ios/PainterlyCore/.build/out/Intermediates.noindex/PainterlyCore.build/Release/PainterlyCore-t.build/Objects-normal/arm64/Types.o"
+  }
+}
