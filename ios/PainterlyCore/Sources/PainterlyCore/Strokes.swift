@@ -27,6 +27,10 @@ public struct Stroke: Sendable {
     public var tag: BrushTier
     /// Luminance of the initial color, cached as the draw-order sort key.
     public var lum: Float
+    /// Wet-mixed color as painted on the preview canvas. Replays that use it
+    /// skip re-sampling the developing canvas, which unlocks parallel
+    /// rendering; `color` stays pristine so wet can also be recomputed.
+    public var resolvedColor: SIMD3<Float>? = nil
 
     public init(
         points: [SIMD2<Float>], color: SIMD3<Float>, radius: Float, style: String,
@@ -176,22 +180,26 @@ public final class PaintEngine {
     /// Stamps the strokes dark-to-light (oil-painting order: darks underneath,
     /// lights on top). `wet` is the fraction of existing canvas color a stroke
     /// picks up as it lands, which lets neighboring strokes bleed into each
-    /// other. The mixed color is never written back into the Stroke, so the
-    /// same batch can be replayed at other resolutions; `scale` maps stroke
-    /// coordinates and radii to canvas pixels for such replays.
+    /// other. The wet-mixed color is recorded into `resolvedColor` (the
+    /// original `color` stays pristine) so replays can run feed-forward;
+    /// `scale` maps stroke coordinates and radii to canvas pixels.
+    /// Returns false if shouldContinue aborted the pass.
+    @discardableResult
     public static func render(
-        canvas: inout RGBImage, strokes: [Stroke], wet: Float, brushes: BrushLibrary,
-        onStroke: ((Int, RGBImage) -> Void)? = nil, scale: Float = 1
-    ) {
+        canvas: inout RGBImage, strokes: inout [Stroke], wet: Float, brushes: BrushLibrary,
+        onStroke: ((Int, RGBImage) -> Void)? = nil, scale: Float = 1,
+        assumeSorted: Bool = false, shouldContinue: (() -> Bool)? = nil
+    ) -> Bool {
         let h = canvas.height, w = canvas.width
         // Index tiebreak keeps equal-luminance strokes in insertion order
         // (Swift's sort is not stable).
-        let order = strokes.indices.sorted {
+        let order = assumeSorted ? Array(strokes.indices) : strokes.indices.sorted {
             strokes[$0].lum != strokes[$1].lum
                 ? strokes[$0].lum < strokes[$1].lum
                 : $0 < $1
         }
         for (i, si) in order.enumerated() {
+            if i % 256 == 0, let sc = shouldContinue, !sc() { return false }
             let st = strokes[si]
             var color = st.color
             if wet > 0 {
@@ -201,16 +209,55 @@ public final class PaintEngine {
                 let under = canvas.pixel(mx, my)
                 color = color * (1 - wet) + under * wet
             }
-            drawStroke(&canvas, st, color: color, scale: scale, brushes: brushes)
+            strokes[si].resolvedColor = color
+            canvas.data.withUnsafeMutableBufferPointer { buf in
+                drawStroke(
+                    into: buf, width: w, height: h, st, color: color,
+                    scale: scale, brushes: brushes, rows: 0..<h)
+            }
             onStroke?(i, canvas)
+        }
+        return true
+    }
+
+    /// Feed-forward replay of pre-resolved strokes, restricted to a row band.
+    /// Bands over disjoint rows can run in parallel: with wet mixing already
+    /// baked into resolvedColor there are no reads of the developing canvas,
+    /// and every pixel still receives its stamps in the original order.
+    static func renderResolvedBand(
+        into buf: UnsafeMutableBufferPointer<Float>, width: Int, height: Int,
+        strokes: [Stroke], scale: Float, brushes: BrushLibrary, rows: Range<Int>,
+        shouldContinue: (() -> Bool)? = nil, onStroke: (() -> Void)? = nil
+    ) {
+        for (i, st) in strokes.enumerated() {
+            if i % 64 == 0, let sc = shouldContinue, !sc() { return }
+            // Cheap band cull: most strokes touch one or two bands, so the
+            // stamp-placement walk shouldn't run in the bands they miss.
+            var minY = Float.greatestFiniteMagnitude
+            var maxY = -Float.greatestFiniteMagnitude
+            for pt in st.points {
+                minY = min(minY, pt.y)
+                maxY = max(maxY, pt.y)
+            }
+            let pad = st.radius * scale + 2
+            if (maxY * scale + pad) < Float(rows.lowerBound)
+                || (minY * scale - pad) >= Float(rows.upperBound) {
+                onStroke?()
+                continue
+            }
+            drawStroke(
+                into: buf, width: width, height: height, st,
+                color: st.resolvedColor ?? st.color,
+                scale: scale, brushes: brushes, rows: rows)
+            onStroke?()
         }
     }
 
     private static func drawStroke(
-        _ canvas: inout RGBImage, _ st: Stroke, color: SIMD3<Float>,
-        scale: Float, brushes: BrushLibrary
+        into c: UnsafeMutableBufferPointer<Float>, width w: Int, height h: Int,
+        _ st: Stroke, color: SIMD3<Float>,
+        scale: Float, brushes: BrushLibrary, rows: Range<Int>
     ) {
-        let h = canvas.height, w = canvas.width
         let pts = scale == 1 ? st.points : st.points.map { $0 * scale }
         let radius = st.radius * scale
         let spacing = max(1, radius * 0.25)
@@ -259,22 +306,24 @@ public final class PaintEngine {
             let x0 = Int(p.x.rounded(.toNearestOrEven)) - d / 2
             let y0 = Int(p.y.rounded(.toNearestOrEven)) - d / 2
             let x1 = x0 + d, y1 = y0 + d
-            let sx0 = max(0, -x0), sy0 = max(0, -y0)
-            let sx1 = d - max(0, x1 - w), sy1 = d - max(0, y1 - h)
+            let sx0 = max(0, -x0)
+            // The band clip composes with the canvas-edge clip: rows outside
+            // [rows.lowerBound, rows.upperBound) belong to another worker.
+            let sy0 = max(max(0, -y0), rows.lowerBound - y0)
+            let sx1 = d - max(0, x1 - w)
+            let sy1 = min(d - max(0, y1 - h), rows.upperBound - y0)
             if sx1 <= sx0 || sy1 <= sy0 { continue }
-            let cx0 = max(0, x0), cy0 = max(0, y0)
+            let cx0 = max(0, x0)
             stamp.data.withUnsafeBufferPointer { a in
-                canvas.data.withUnsafeMutableBufferPointer { c in
-                    for sy in sy0..<sy1 {
-                        let aRow = sy * d
-                        let cRow = ((cy0 + sy - sy0) * w + cx0 - sx0) * 3
-                        for sx in sx0..<sx1 {
-                            let alpha = a[aRow + sx] * op
-                            let ci = cRow + sx * 3
-                            c[ci] = c[ci] * (1 - alpha) + color.x * alpha
-                            c[ci + 1] = c[ci + 1] * (1 - alpha) + color.y * alpha
-                            c[ci + 2] = c[ci + 2] * (1 - alpha) + color.z * alpha
-                        }
+                for sy in sy0..<sy1 {
+                    let aRow = sy * d
+                    let cRow = ((y0 + sy) * w + cx0 - sx0) * 3
+                    for sx in sx0..<sx1 {
+                        let alpha = a[aRow + sx] * op
+                        let ci = cRow + sx * 3
+                        c[ci] = c[ci] * (1 - alpha) + color.x * alpha
+                        c[ci + 1] = c[ci + 1] * (1 - alpha) + color.y * alpha
+                        c[ci + 2] = c[ci + 2] * (1 - alpha) + color.z * alpha
                     }
                 }
             }
@@ -324,8 +373,9 @@ public func renderAtScale(
     let ow = outWidth ?? Int((Float(canvasWidth) * scale).rounded(.toNearestOrEven))
     var canvas = RGBImage(width: ow, height: oh, fill: baseColor)
     for layer in layers {
+        var strokes = layer.strokes
         PaintEngine.render(
-            canvas: &canvas, strokes: layer.strokes, wet: layer.wet,
+            canvas: &canvas, strokes: &strokes, wet: layer.wet,
             brushes: brushes, onStroke: onStroke, scale: scale)
     }
     return canvas

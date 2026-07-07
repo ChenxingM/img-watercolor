@@ -73,13 +73,15 @@ struct ParamsSheet: View {
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            Slider(value: value, in: range, step: step)
+            Slider(value: value, in: range, step: step) {
+                Text(String(localized: title))
+            }
         }
         .padding(.vertical, 2)
     }
 
     private func readout(_ v: Double, step: Double) -> String {
-        step == step.rounded() ? String(Int(v)) : String(format: "%.2g", v)
+        step == step.rounded() ? String(Int(v)) : String(format: step < 0.1 ? "%.2f" : "%.1f", v)
     }
 
     private func brushPicker(

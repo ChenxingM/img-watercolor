@@ -1497,6 +1497,28 @@
         }
       }
     },
+    "Stop replay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop replay"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生を停止"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止回放"
+          }
+        }
+      }
+    },
     "Stroke Density": {
       "localizations": {
         "en": {

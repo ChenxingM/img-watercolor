@@ -1,7 +1,9 @@
 import Foundation
+import Accelerate
 
-/// All tunables of the render pipeline. Mirrors the Python PARAMS_DEFAULT;
-/// the three resolutions mean: `pixels` = color/shape summarization (small on
+/// All tunables of the render pipeline, mirroring the Python PARAMS_DEFAULT
+/// (the reference implementation this port must stay in lockstep with).
+/// The three resolutions mean: `pixels` = color/shape summarization (small on
 /// purpose — the painter squinting), `resolution` = the low-res canvas painted
 /// on and later upscaled (soft anti-aliased stroke edges are the core of the
 /// look), `outLong` = final interpolated output size.
@@ -18,6 +20,8 @@ public struct PipelineParams: Hashable, Codable, Sendable {
     public var standardBrush = "flat"
     public var softBrush = "soft"
     public var strokesScale: Float = 1
+    /// Density quantiles, not fixed thresholds: hair-like high-frequency
+    /// images would otherwise classify almost every pixel as hard-brush.
     public var hardQuantile: Float = 0.85
     public var standardQuantile: Float = 0.55
     public var sideSampleProb: Float = 0.3
@@ -45,6 +49,8 @@ public enum PipelineStage: String, CaseIterable, Sendable {
     case painting = "8_painting"
 }
 
+/// Strokes in draw order (dark-to-light within the layer) with wet-mixed
+/// colors resolved, ready for feed-forward replay at any resolution.
 public struct StrokeLayer: Sendable {
     public var strokes: [Stroke]
     public var wet: Float
@@ -53,9 +59,7 @@ public struct StrokeLayer: Sendable {
 public struct PipelineResult: Sendable {
     public var strokeCount: Int
     public var stages: [PipelineStage: RGB8Image]
-    public var frames: [RGB8Image]
     public var finalImage: RGB8Image
-    /// Stroke layers in draw order, for replaying at a different resolution.
     public var layers: [StrokeLayer]
     public var canvasWidth: Int
     public var canvasHeight: Int
@@ -67,7 +71,8 @@ public enum Pipeline {
 
     /// Runs the full photo → painting pipeline.
     /// - onStage: fires as soon as each intermediate image exists (live UI).
-    /// - onPaintProgress: throttled painting progress with a canvas snapshot.
+    /// - onPaintProgress: throttled painting progress with a canvas snapshot
+    ///   (~120 over the whole paint; also the replay frame source).
     /// - shouldContinue: polled between stages and every few hundred strokes;
     ///   returning false abandons the render (parameter scrubbing cancels
     ///   in-flight work without waiting for a full pass).
@@ -75,7 +80,6 @@ public enum Pipeline {
         _ input: RGB8Image,
         params p: PipelineParams = PipelineParams(),
         brushes: BrushLibrary = BrushLibrary(),
-        collectFrames: Bool = false,
         onStage: ((PipelineStage, RGB8Image) -> Void)? = nil,
         onPaintProgress: ((Float, RGB8Image) -> Void)? = nil,
         shouldContinue: (() -> Bool)? = nil
@@ -127,15 +131,20 @@ public enum Pipeline {
 
         let peAna = Ops.resizeBilinear(pedge, width: cw, height: ch)
         let dens = Density.densityMap(gx: gx, gy: gy, posterEdge: peAna, sigma: max(2, Float(p.resolution) * 0.03))
-        let hardT = Ops.quantile(dens.data, p.hardQuantile)
-        let stdT = Ops.quantile(dens.data, p.standardQuantile)
+        // One sort feeds all three thresholds.
+        var densSorted = dens.data
+        vDSP_vsort(&densSorted, vDSP_Length(densSorted.count), 1)
+        let hardT = Ops.percentileOfSorted(densSorted, p.hardQuantile * 100)
+        let stdT = Ops.percentileOfSorted(densSorted, p.standardQuantile * 100)
+        let detailT = Ops.percentileOfSorted(densSorted, 75)
         stage(.density, Density.densityVis(dens, hardThreshold: hardT))
         stage(.paletteSwatch, Palette.paletteSwatch(pal))
         stage(.colorWheel, Palette.colorWheel(pal, counts: counts))
         if cancelled() { return nil }
 
-        // Paint target: quantized image upscaled to canvas size, re-snapped to
-        // the palette (kills the mosaic edges bilinear upscaling introduces).
+        // Paint target: the quantized image upscaled to canvas size. Bilinear
+        // upscaling invents in-between colors along cell borders, so re-snap
+        // every pixel to the palette to restore clean posterize cells.
         var targetU8 = Ops.resizeBilinear(quant, width: cw, height: ch)
         targetU8 = Palette.applyPalette(targetU8, pal)
         if p.saturation != 1 {
@@ -181,7 +190,6 @@ public enum Pipeline {
             maxLenFactor: p.brushLength)
 
         // Detail layer: small hard brushes only where density is high.
-        let detailT = Ops.quantile(dens.data, 0.75)
         var detailMask = GrayImage(width: cw, height: ch)
         for i in 0..<dens.data.count {
             detailMask.data[i] = dens.data[i] > detailT ? 1 : 0
@@ -200,46 +208,36 @@ public enum Pipeline {
 
         // The detail layer paints dry (wet 0) so contours bite instead of
         // smearing into the underpainting.
-        let layers = [
-            StrokeLayer(strokes: under, wet: p.wet),
-            StrokeLayer(strokes: main, wet: p.wet),
-            StrokeLayer(strokes: detail, wet: 0),
+        let layerSpecs: [(strokes: [Stroke], wet: Float)] = [
+            (under, p.wet), (main, p.wet), (detail, 0),
         ]
         let total = under.count + main.count + detail.count
         let frameEvery = max(1, total / 120)
-        var frames: [RGB8Image] = []
         var done = 0
-        let wantFrames = collectFrames
-        let wantProgress = onPaintProgress != nil
+        var layers: [StrokeLayer] = []
 
-        var aborted = false
-        for layer in layers {
-            if aborted { break }
-            // Pre-sorted so rendering in chunks preserves the global
-            // dark-to-light order within the layer while letting us poll for
-            // cancellation between chunks.
-            let sorted = layer.strokes.enumerated()
-                .sorted { ($0.element.lum, $0.offset) < ($1.element.lum, $1.offset) }
-                .map(\.element)
-            var i = 0
-            let chunk = 256
-            while i < sorted.count {
-                if cancelled() { aborted = true; break }
-                let slice = Array(sorted[i..<min(i + chunk, sorted.count)])
-                let useCB = wantFrames || wantProgress
-                PaintEngine.render(
-                    canvas: &canvas, strokes: slice, wet: layer.wet, brushes: brushes,
-                    onStroke: useCB ? { _, cv in
-                        done += 1
-                        if done % frameEvery != 0 && done != total { return }
-                        let frame = cv.toU8Clipped01()
-                        if wantFrames { frames.append(frame) }
-                        onPaintProgress?(Float(done) / Float(total), frame)
-                    } : { _, _ in done += 1 })
-                i += chunk
-            }
+        for spec in layerSpecs {
+            // Pre-sort so the recorded layer is already in draw order — the
+            // replay invariant renderResolvedBand depends on.
+            var sorted = spec.strokes.indices
+                .sorted {
+                    spec.strokes[$0].lum != spec.strokes[$1].lum
+                        ? spec.strokes[$0].lum < spec.strokes[$1].lum
+                        : $0 < $1
+                }
+                .map { spec.strokes[$0] }
+            let finished = PaintEngine.render(
+                canvas: &canvas, strokes: &sorted, wet: spec.wet, brushes: brushes,
+                onStroke: onPaintProgress == nil ? nil : { _, cv in
+                    done += 1
+                    if done % frameEvery != 0 && done != total { return }
+                    onPaintProgress?(Float(done) / Float(total), cv.toU8Clipped01())
+                },
+                assumeSorted: true,
+                shouldContinue: shouldContinue)
+            if !finished { return nil }
+            layers.append(StrokeLayer(strokes: sorted, wet: spec.wet))
         }
-        if aborted { return nil }
 
         let low = canvas.toU8Clipped01()
         let final: RGB8Image
@@ -254,7 +252,6 @@ public enum Pipeline {
         return PipelineResult(
             strokeCount: total,
             stages: stages,
-            frames: frames,
             finalImage: final,
             layers: layers,
             canvasWidth: cw,
@@ -263,9 +260,14 @@ public enum Pipeline {
             paletteColors: pal)
     }
 
-    /// Replays the stroke layers on a canvas of the original photo's size.
+    /// Replays the stroke layers on a canvas of the source photo's size.
     /// Unlike interpolated upscaling, stamps are resampled at the target
     /// resolution, so stroke edges stay clean at full size.
+    ///
+    /// Wet mixing is already baked into each stroke's resolvedColor, so the
+    /// replay is feed-forward and runs banded across all cores: workers own
+    /// disjoint row ranges of one canvas and each walks every stroke, so every
+    /// pixel still composites its stamps in the original order.
     public static func renderFullResolution(
         result: PipelineResult,
         outWidth: Int,
@@ -275,30 +277,51 @@ public enum Pipeline {
         shouldContinue: (() -> Bool)? = nil
     ) -> RGB8Image? {
         let scale = Float(max(outWidth, outHeight)) / Float(max(result.canvasWidth, result.canvasHeight))
+        brushes.quantizeLargeRadii = true
         var canvas = RGBImage(width: outWidth, height: outHeight, fill: result.baseColor)
-        let total = result.layers.reduce(0) { $0 + $1.strokes.count }
-        var done = 0
-        for layer in result.layers {
-            let sorted = layer.strokes.enumerated()
-                .sorted { ($0.element.lum, $0.offset) < ($1.element.lum, $1.offset) }
-                .map(\.element)
-            var i = 0
-            let chunk = 128
-            while i < sorted.count {
-                if let sc = shouldContinue, !sc() { return nil }
-                let slice = Array(sorted[i..<min(i + chunk, sorted.count)])
-                PaintEngine.render(
-                    canvas: &canvas, strokes: slice, wet: layer.wet, brushes: brushes,
-                    onStroke: { _, _ in
-                        done += 1
-                        if done % 64 == 0 || done == total {
-                            onProgress?(Float(done) / Float(total))
+        let strokes = result.layers.flatMap(\.strokes)
+
+        let bands = min(max(1, ProcessInfo.processInfo.activeProcessorCount), outHeight)
+        let rowsPer = (outHeight + bands - 1) / bands
+        let progress = LockedCounter()
+        let total = strokes.count * bands
+
+        canvas.data.withUnsafeMutableBufferPointer { buf in
+            // Workers write only their own rows; sharing one buffer pointer is
+            // safe because the bands are disjoint.
+            struct SharedBuffer: @unchecked Sendable {
+                let buf: UnsafeMutableBufferPointer<Float>
+            }
+            let shared = SharedBuffer(buf: buf)
+            DispatchQueue.concurrentPerform(iterations: bands) { bi in
+                let rows = (bi * rowsPer)..<min((bi + 1) * rowsPer, outHeight)
+                guard !rows.isEmpty else { return }
+                var local = 0
+                PaintEngine.renderResolvedBand(
+                    into: shared.buf, width: outWidth, height: outHeight,
+                    strokes: strokes, scale: scale, brushes: brushes, rows: rows,
+                    shouldContinue: shouldContinue,
+                    onStroke: {
+                        local += 1
+                        if local % 64 == 0 {
+                            onProgress?(Float(progress.add(64)) / Float(total))
                         }
-                    },
-                    scale: scale)
-                i += chunk
+                    })
             }
         }
+        if let sc = shouldContinue, !sc() { return nil }
         return canvas.toU8Clipped01()
+    }
+}
+
+/// Shared progress counter for the replay bands.
+private final class LockedCounter: @unchecked Sendable {
+    private var value = 0
+    private let lock = NSLock()
+    func add(_ n: Int) -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        value += n
+        return value
     }
 }

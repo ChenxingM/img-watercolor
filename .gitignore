@@ -13,3 +13,8 @@ output/
 
 # 打包产物
 *.zip
+
+# Xcode / SwiftPM
+ios/**/.build/
+ios/**/DerivedData/
+*.xcuserdatad/

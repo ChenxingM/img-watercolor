@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Built-in brush tip styles. `BrushLibrary.stamp` takes a raw string so that
 /// custom tips registered by name work through the same path.
@@ -13,9 +14,10 @@ public enum BrushStyle: String, CaseIterable, Sendable {
 /// brush width spans y.
 ///
 /// Owns the noise cache, base textures and rotated-stamp cache that were
-/// module globals in Python. One instance per render; NOT Sendable, confined
-/// to the render task.
-public final class BrushLibrary {
+/// module globals in Python. A lock guards all cache state so parallel replay
+/// bands can share one library (and its stamps) instead of rebuilding them
+/// per thread.
+public final class BrushLibrary: @unchecked Sendable {
 
     private static let angleBins = 24
     private static let baseSize = 96
@@ -37,6 +39,12 @@ public final class BrushLibrary {
     private var noiseCache: [NoiseKey: GrayImage] = [:]
     private var baseTextures: [String: GrayImage] = [:]
     private var stampCache: [StampKey: GrayImage] = [:]
+    private let lock = OSAllocatedUnfairLock()
+    /// Snap big radii to coarse steps (≤ ~4% size error, invisible next to
+    /// the ±15% size jitter strokes already carry). Without it a
+    /// full-resolution replay caches hundreds of near-duplicate,
+    /// megabyte-sized stamps.
+    public var quantizeLargeRadii = false
 
     public init() {}
 
@@ -55,39 +63,49 @@ public final class BrushLibrary {
                 }
             }
         }
-        baseTextures[name] = pad
+        let padded = pad
+        lock.withLock { baseTextures[name] = padded }
     }
 
     /// A rotated + scaled brush stamp. The angle is quantized to 24 bins and
     /// the result cached per (style, radius, bin), so repeated dabs along a
     /// stroke cost one dictionary lookup.
     public func stamp(style: String, radius: Float, angle: Float) -> GrayImage {
-        let rad = max(2, Int(radius.rounded()))
+        let rad: Int = {
+            var r = max(2, Int(radius.rounded()))
+            if quantizeLargeRadii && r > 48 {
+                let q = r / 24
+                r = (r / q) * q
+            }
+            return r
+        }()
         let bins = Self.angleBins
         // Python's % is non-negative; Swift's is not, so fold negatives back.
         let raw = Int((angle / .pi * Float(bins)).rounded()) % bins
         let abin = raw < 0 ? raw + bins : raw
         let key = StampKey(style: style, rad: rad, abin: abin)
-        if let cached = stampCache[key] { return cached }
+        return lock.withLock {
+            if let cached = stampCache[key] { return cached }
 
-        let base: GrayImage
-        if let existing = baseTextures[style] {
-            base = existing
-        } else {
-            let built = baseTexture(style: style, size: Self.baseSize)
-            baseTextures[style] = built
-            base = built
+            let base: GrayImage
+            if let existing = baseTextures[style] {
+                base = existing
+            } else {
+                let built = baseTexture(style: style, size: Self.baseSize)
+                baseTextures[style] = built
+                base = built
+            }
+            let d = rad * 2 + 1
+            let tex = Ops.resizeArea(base, width: d, height: d)
+            let angDeg = Float(abin) * (180 / Float(bins))
+            var result = Raster.rotate(tex, angleDegrees: angDeg)
+            if rad < 5 {
+                // Very small stamps: blur away aliasing / the blocky look.
+                result = Ops.gaussianBlur(result, sigma: 0.6)
+            }
+            stampCache[key] = result
+            return result
         }
-        let d = rad * 2 + 1
-        let tex = Ops.resizeArea(base, width: d, height: d)
-        let angDeg = Float(abin) * (180 / Float(bins))
-        var result = Raster.rotate(tex, angleDegrees: angDeg)
-        if rad < 5 {
-            // Very small stamps: blur away aliasing / the blocky look.
-            result = Ops.gaussianBlur(result, sigma: 0.6)
-        }
-        stampCache[key] = result
-        return result
     }
 
     // MARK: - Procedural textures

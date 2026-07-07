@@ -17,8 +17,10 @@ enum PhotoSaver {
     }
 
     /// Add-only access: the system prompt fires on the first save, never at
-    /// launch, and the app can never read the library.
-    static func save(_ image: UIImage) async throws {
+    /// launch, and the app can never read the library. nonisolated so the
+    /// multi-second PNG encode of a full-resolution painting stays off the
+    /// main actor.
+    nonisolated static func save(_ image: UIImage) async throws {
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else {
             throw SaveError.notAuthorized

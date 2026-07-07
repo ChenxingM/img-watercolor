@@ -136,6 +136,10 @@ struct EditorView: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button {
+                // The share sheet and the parameter/stage sheets are siblings;
+                // presenting over an open one silently fails.
+                showParams = false
+                showStages = false
                 Task { await model.prepareShare() }
             } label: {
                 Label(String(localized: "Share"), systemImage: "square.and.arrow.up")
@@ -168,7 +172,9 @@ struct EditorView: View {
                     .accessibilityIdentifier("stages-button")
                     roundButton(
                         model.isReplaying ? "stop.fill" : "play.fill",
-                        label: String(localized: "Replay painting process"),
+                        label: model.isReplaying
+                            ? String(localized: "Stop replay")
+                            : String(localized: "Replay painting process"),
                         disabled: !model.canReplay
                     ) {
                         model.toggleReplay()
@@ -217,6 +223,8 @@ struct EditorView: View {
                 }
                 .padding(28)
                 .background(.thickMaterial, in: RoundedRectangle(cornerRadius: 28))
+                .accessibilityElement(children: .contain)
+                .accessibilityAddTraits(.isModal)
             }
             .transition(.opacity)
         }

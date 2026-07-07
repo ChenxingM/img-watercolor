@@ -26,7 +26,7 @@ struct PresetStrip: View {
             Label(String(localized: preset.name), systemImage: preset.symbol)
                 .font(.subheadline.weight(selected ? .semibold : .regular))
                 .padding(.horizontal, 14)
-                .padding(.vertical, 9)
+                .padding(.vertical, 12)
         }
         .foregroundStyle(selected ? Color.accentColor : .primary)
         .glassEffect(

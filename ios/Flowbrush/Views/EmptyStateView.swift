@@ -33,6 +33,7 @@ struct EmptyStateView: View {
             } label: {
                 Text("Try a Sample")
                     .font(.subheadline)
+                    .frame(minHeight: 44)
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("try-sample")

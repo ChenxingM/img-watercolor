@@ -1,4 +1,5 @@
 import Foundation
+import Accelerate
 
 /// OpenCV-equivalent primitives. Every function documents which cv2 call it
 /// mirrors; deviations from OpenCV semantics are bugs, since the Python
@@ -57,41 +58,60 @@ public enum Ops {
     }
 
     static func separableConvolve(_ src: GrayImage, kernel: [Float]) -> GrayImage {
+        let h1 = convolveRows(src, kernel: kernel)
+        let t1 = transpose(h1)
+        let h2 = convolveRows(t1, kernel: kernel)
+        return transpose(h2)
+    }
+
+    /// One horizontal pass: each row is reflect101-padded, then run through
+    /// vDSP correlation (== convolution for our symmetric kernels). Large
+    /// sigmas mean 100+ tap kernels, which made the scalar version the
+    /// pipeline's dominant cost at canvas sizes above ~500 px.
+    private static func convolveRows(_ src: GrayImage, kernel: [Float]) -> GrayImage {
         let w = src.width, h = src.height
-        let r = kernel.count / 2
-        var tmp = [Float](repeating: 0, count: w * h)
+        let k = kernel.count, r = k / 2
         var out = [Float](repeating: 0, count: w * h)
+        let padded = w + 2 * r
 
         src.data.withUnsafeBufferPointer { s in
-            tmp.withUnsafeMutableBufferPointer { t in
-                for y in 0..<h {
-                    let row = y * w
-                    for x in 0..<w {
-                        var acc: Float = 0
-                        for k in 0..<kernel.count {
-                            let xi = reflect101(x + k - r, w)
-                            acc += s[row + xi] * kernel[k]
-                        }
-                        t[row + x] = acc
-                    }
-                }
-            }
-        }
-        tmp.withUnsafeBufferPointer { t in
             out.withUnsafeMutableBufferPointer { o in
-                for y in 0..<h {
-                    for x in 0..<w {
-                        var acc: Float = 0
-                        for k in 0..<kernel.count {
-                            let yi = reflect101(y + k - r, h)
-                            acc += t[yi * w + x] * kernel[k]
+                let sBase = s.baseAddress!
+                let oBase = o.baseAddress!
+                let workers = min(max(1, h / 32), ProcessInfo.processInfo.activeProcessorCount)
+                let rowsPer = (h + workers - 1) / workers
+                DispatchQueue.concurrentPerform(iterations: workers) { wi in
+                    var pad = [Float](repeating: 0, count: padded)
+                    let y0 = wi * rowsPer, y1 = min(y0 + rowsPer, h)
+                    guard y0 < y1 else { return }
+                    pad.withUnsafeMutableBufferPointer { p in
+                        for y in y0..<y1 {
+                            let row = sBase + y * w
+                            p.baseAddress!.advanced(by: r)
+                                .update(from: row, count: w)
+                            for i in 0..<r {
+                                p[i] = row[reflect101(i - r, w)]
+                                p[r + w + i] = row[reflect101(w + i, w)]
+                            }
+                            vDSP_conv(p.baseAddress!, 1, kernel, 1,
+                                      oBase + y * w, 1, vDSP_Length(w), vDSP_Length(k))
                         }
-                        o[y * w + x] = acc
                     }
                 }
             }
         }
         return GrayImage(width: w, height: h, data: out)
+    }
+
+    private static func transpose(_ src: GrayImage) -> GrayImage {
+        var out = [Float](repeating: 0, count: src.width * src.height)
+        src.data.withUnsafeBufferPointer { s in
+            out.withUnsafeMutableBufferPointer { o in
+                vDSP_mtrans(s.baseAddress!, 1, o.baseAddress!, 1,
+                            vDSP_Length(src.width), vDSP_Length(src.height))
+            }
+        }
+        return GrayImage(width: src.height, height: src.width, data: out)
     }
 
     /// cv2.GaussianBlur on a uint8 RGB image (3-channel, 8-bit kernel factor).
@@ -174,14 +194,80 @@ public enum Ops {
         return out
     }
 
+    /// Overlap weights of one destination index against the source grid —
+    /// the separable half of INTER_AREA's box integration.
+    private static func areaTaps(srcN: Int, dstN: Int) -> (starts: [Int], weights: [[Float]]) {
+        let scale = Double(srcN) / Double(dstN)
+        var starts = [Int](repeating: 0, count: dstN)
+        var weights = [[Float]](repeating: [], count: dstN)
+        for d in 0..<dstN {
+            let s0 = Double(d) * scale, s1 = Double(d + 1) * scale
+            var i = Int(s0)
+            starts[d] = i
+            var w: [Float] = []
+            while Double(i) < s1 && i < srcN {
+                let overlap = min(s1, Double(i + 1)) - max(s0, Double(i))
+                if overlap <= 0 { break }
+                w.append(Float(overlap))
+                i += 1
+            }
+            weights[d] = w
+        }
+        return (starts, weights)
+    }
+
+    /// Interleaved separable INTER_AREA (photo-sized inputs hit this on every
+    /// render, so it runs multi-core over rows instead of per-channel copies).
     public static func resizeArea(_ src: RGB8Image, width: Int, height: Int) -> RGB8Image {
+        if width >= src.width || height >= src.height {
+            return resizeBilinear(src, width: width, height: height)
+        }
+        let sw = src.width, sh = src.height
+        let xTaps = areaTaps(srcN: sw, dstN: width)
+        let yTaps = areaTaps(srcN: sh, dstN: height)
+        let norm = Float(Double(width * height) / Double(sw * sh))
+
+        var tmp = [Float](repeating: 0, count: width * sh * 3)
+        src.data.withUnsafeBufferPointer { s in
+            tmp.withUnsafeMutableBufferPointer { t in
+                let sBase = s.baseAddress!, tBase = t.baseAddress!
+                DispatchQueue.concurrentPerform(iterations: sh) { y in
+                    let srcRow = sBase + y * sw * 3
+                    let dstRow = tBase + y * width * 3
+                    for x in 0..<width {
+                        var acc = SIMD3<Float>.zero
+                        let start = xTaps.starts[x]
+                        for (j, wx) in xTaps.weights[x].enumerated() {
+                            let p = srcRow + (start + j) * 3
+                            acc += SIMD3(Float(p[0]), Float(p[1]), Float(p[2])) * wx
+                        }
+                        dstRow[x * 3] = acc.x
+                        dstRow[x * 3 + 1] = acc.y
+                        dstRow[x * 3 + 2] = acc.z
+                    }
+                }
+            }
+        }
+
         var out = RGB8Image(width: width, height: height)
-        for c in 0..<3 {
-            var ch = GrayImage(width: src.width, height: src.height)
-            for i in 0..<(src.width * src.height) { ch.data[i] = Float(src.data[i * 3 + c]) }
-            let r = resizeArea(ch, width: width, height: height)
-            for i in 0..<(width * height) {
-                out.data[i * 3 + c] = UInt8(min(max(r.data[i].rounded(), 0), 255))
+        tmp.withUnsafeBufferPointer { t in
+            out.data.withUnsafeMutableBufferPointer { o in
+                let tBase = t.baseAddress!, oBase = o.baseAddress!
+                DispatchQueue.concurrentPerform(iterations: height) { y in
+                    let dstRow = oBase + y * width * 3
+                    let start = yTaps.starts[y]
+                    for x in 0..<width {
+                        var acc = SIMD3<Float>.zero
+                        for (j, wy) in yTaps.weights[y].enumerated() {
+                            let p = tBase + ((start + j) * width + x) * 3
+                            acc += SIMD3(p[0], p[1], p[2]) * wy
+                        }
+                        acc *= norm
+                        dstRow[x * 3] = UInt8(min(max(acc.x.rounded(), 0), 255))
+                        dstRow[x * 3 + 1] = UInt8(min(max(acc.y.rounded(), 0), 255))
+                        dstRow[x * 3 + 2] = UInt8(min(max(acc.z.rounded(), 0), 255))
+                    }
+                }
             }
         }
         return out
@@ -233,7 +319,7 @@ public enum Ops {
         var out = RGB8Image(width: width, height: height)
         let sx = Float(src.width) / Float(width)
         let sy = Float(src.height) / Float(height)
-        for y in 0..<height {
+        DispatchQueue.concurrentPerform(iterations: height) { y in
             let fy = (Float(y) + 0.5) * sy - 0.5
             let y0 = Int(floorf(fy))
             var wy = [Float](repeating: 0, count: 4)
@@ -355,7 +441,15 @@ public enum Ops {
     /// np.percentile with linear interpolation (p in 0...100).
     public static func percentile(_ values: [Float], _ p: Float) -> Float {
         precondition(!values.isEmpty)
-        let sorted = values.sorted()
+        var sorted = values
+        vDSP_vsort(&sorted, vDSP_Length(sorted.count), 1)
+        return percentileOfSorted(sorted, p)
+    }
+
+    /// percentile() for callers that already hold a sorted array — quantile
+    /// thresholds on the same map shouldn't pay for three sorts.
+    public static func percentileOfSorted(_ sorted: [Float], _ p: Float) -> Float {
+        precondition(!sorted.isEmpty)
         let idx = Float(sorted.count - 1) * p / 100
         let lo = Int(idx), hi = min(lo + 1, sorted.count - 1)
         let t = idx - Float(lo)

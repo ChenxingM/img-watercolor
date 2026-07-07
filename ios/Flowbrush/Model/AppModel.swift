@@ -37,7 +37,9 @@ final class AppModel {
     private(set) var canvasImage: UIImage?
     private(set) var stages: [PipelineStage: UIImage] = [:]
     private(set) var result: PipelineResult?
-    private var frames: [RGB8Image] = []
+    // Replay frames kept JPEG-compressed: raw canvas frames would hold
+    // ~140 MB at the largest canvas size, JPEGs a few MB.
+    private var frames: [Data] = []
     private(set) var isReplaying = false
     private(set) var strokeCount = 0
 
@@ -122,13 +124,13 @@ final class AppModel {
 
     private enum RenderEvent: Sendable {
         case stage(PipelineStage, CGImage)
-        case progress(Float, CGImage)
-        case finished(PipelineResult)
+        case progress(Float, CGImage, frame: Data?)
+        case finished(PipelineResult, frames: [Data])
         case aborted
     }
 
     func startRender() {
-        guard let source = sourceImage else { return }
+        guard let source = sourceImage, let sourceUI = sourceUIImage else { return }
         renderToken?.cancel()
         replayTask?.cancel()
         isReplaying = false
@@ -136,19 +138,32 @@ final class AppModel {
         renderToken = token
         let p = params
         phase = .analyzing
+        // The engine re-emits the source as its first stage; reuse the UIImage
+        // we already have instead of round-tripping a full-size photo through
+        // CGImage on every re-render.
+        stages[.original] = sourceUI
 
         let (stream, continuation) = AsyncStream.makeStream(of: RenderEvent.self)
         Task.detached(priority: .userInitiated) {
+            var frames: [Data] = []
             let result = Pipeline.run(
-                source, params: p, collectFrames: true,
+                source, params: p,
                 onStage: { s, img in
+                    guard s != .original else { return }
                     if let cg = img.makeCGImage() { continuation.yield(.stage(s, cg)) }
                 },
                 onPaintProgress: { f, img in
-                    if let cg = img.makeCGImage() { continuation.yield(.progress(f, cg)) }
+                    guard let cg = img.makeCGImage() else { return }
+                    let jpeg = UIImage(cgImage: cg).jpegData(compressionQuality: 0.8)
+                    if let jpeg { frames.append(jpeg) }
+                    continuation.yield(.progress(f, cg, frame: jpeg))
                 },
                 shouldContinue: { !token.isCancelled })
-            continuation.yield(result.map { .finished($0) } ?? .aborted)
+            if let result {
+                continuation.yield(.finished(result, frames: frames))
+            } else {
+                continuation.yield(.aborted)
+            }
             continuation.finish()
         }
         Task {
@@ -163,12 +178,12 @@ final class AppModel {
         switch event {
         case .stage(let stage, let cg):
             stages[stage] = UIImage(cgImage: cg)
-        case .progress(let f, let cg):
+        case .progress(let f, let cg, _):
             phase = .painting(Double(f))
             canvasImage = UIImage(cgImage: cg)
-        case .finished(let res):
+        case .finished(let res, let frames):
             result = res
-            frames = res.frames
+            self.frames = frames
             strokeCount = res.strokeCount
             canvasImage = stages[.painting]
             fullResCache = nil
@@ -180,6 +195,9 @@ final class AppModel {
 
     private func cancelAllWork() {
         renderToken?.cancel()
+        // Drop the reference too: already-buffered stream events from the
+        // cancelled render must not resurrect UI state after clearImage.
+        renderToken = nil
         debounceTask?.cancel()
         replayTask?.cancel()
         exportToken?.cancel()
@@ -202,8 +220,8 @@ final class AppModel {
         replayTask = Task {
             for frame in frames {
                 guard !Task.isCancelled else { return }
-                if let cg = frame.makeCGImage() {
-                    canvasImage = UIImage(cgImage: cg)
+                if let image = UIImage(data: frame) {
+                    canvasImage = image
                 }
                 try? await Task.sleep(for: .milliseconds(33))
             }
@@ -230,6 +248,10 @@ final class AppModel {
         let token = CancelToken()
         exportToken = token
         exportProgress = 0
+        // A re-render can land while the replay runs; snapshot the params the
+        // result actually came from so the cache never pairs new params with
+        // an old image.
+        let paramsSnapshot = params
 
         let (stream, continuation) = AsyncStream.makeStream(of: Float.self)
         let render = Task.detached(priority: .userInitiated) { [result] () -> CGImage? in
@@ -247,10 +269,12 @@ final class AppModel {
             }
         }
         let cg = await render.value
-        exportProgress = nil
+        if exportToken === token {
+            exportProgress = nil
+        }
         guard let cg, !token.isCancelled else { return nil }
         let image = UIImage(cgImage: cg)
-        fullResCache = (params, image)
+        fullResCache = (paramsSnapshot, image)
         return image
     }
 

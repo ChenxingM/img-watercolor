@@ -32,6 +32,7 @@ func savePNG(_ img: RGB8Image, _ path: String) {
 var args = Array(CommandLine.arguments.dropFirst())
 var params = PipelineParams()
 var fullRes = false
+var fullResFast = false
 var outDir = "output-swift"
 var inputPath: String? = nil
 
@@ -59,6 +60,7 @@ while !args.isEmpty {
     case "--out-long": params.outLong = Int(value())!
     case "--seed": params.seed = UInt64(value())!
     case "--full-res": fullRes = true
+    case "--full-res-fast": fullResFast = true
     case "--out": outDir = value()
     default:
         if a.hasPrefix("--") { fail("unknown option \(a)") }
@@ -79,10 +81,28 @@ guard var result = Pipeline.run(
     onStage: { s, img in savePNG(img, out.appendingPathComponent("\(s.rawValue).png").path) })
 else { fail("pipeline aborted") }
 
-if fullRes && max(input.width, input.height) > max(result.canvasWidth, result.canvasHeight) {
-    guard let big = Pipeline.renderFullResolution(
-        result: result, outWidth: input.width, outHeight: input.height)
-    else { fail("full-res render aborted") }
+if (fullRes || fullResFast) && max(input.width, input.height) > max(result.canvasWidth, result.canvasHeight) {
+    let t1 = Date()
+    let big: RGB8Image
+    if fullResFast {
+        // The app's path: pre-resolved wet colors, banded across cores.
+        guard let fast = Pipeline.renderFullResolution(
+            result: result, outWidth: input.width, outHeight: input.height)
+        else { fail("full-res render aborted") }
+        big = fast
+    } else {
+        // Reference path matching run.py --full-res: wet recomputed against
+        // the developing full-res canvas, single-threaded.
+        let scale = Float(max(input.width, input.height)) / Float(max(result.canvasWidth, result.canvasHeight))
+        let canvas = renderAtScale(
+            layers: result.layers.map { ($0.strokes, $0.wet) },
+            canvasHeight: result.canvasHeight, canvasWidth: result.canvasWidth,
+            baseColor: result.baseColor, scale: scale,
+            outHeight: input.height, outWidth: input.width,
+            brushes: BrushLibrary())
+        big = canvas.toU8Clipped01()
+    }
+    print(String(format: "[full-res] %.1fs (%@)", Date().timeIntervalSince(t1), fullResFast ? "fast" : "classic"))
     result.finalImage = big
     savePNG(big, out.appendingPathComponent("8_painting.png").path)
 }
