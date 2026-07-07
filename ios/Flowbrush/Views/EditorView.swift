@@ -15,8 +15,9 @@ struct EditorView: View {
             ZStack {
                 Color.black.ignoresSafeArea()
                 canvas
-                statusChip
             }
+            // Overlay so the transient chip can never nudge the canvas layout.
+            .overlay(alignment: .bottom) { statusChip }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
             .safeAreaInset(edge: .bottom) { bottomControls }
@@ -85,41 +86,38 @@ struct EditorView: View {
 
     @ViewBuilder
     private var statusChip: some View {
-        VStack {
-            Spacer()
-            Group {
-                switch model.phase {
-                case .analyzing:
-                    Label {
-                        Text("Analyzing…")
-                    } icon: {
-                        ProgressView()
-                    }
-                case .painting(let f):
-                    Label {
-                        Text("Painting… \(Int(f * 100))%")
-                    } icon: {
-                        ProgressView()
-                    }
-                case .done where showOriginal:
-                    Text("Original")
-                case .done where showSavedBadge:
-                    Label {
-                        Text("Saved to Photos")
-                    } icon: {
-                        Image(systemName: "checkmark.circle.fill")
-                    }
-                    .accessibilityIdentifier("saved-badge")
-                default:
-                    EmptyView()
+        Group {
+            switch model.phase {
+            case .analyzing:
+                Label {
+                    Text("Analyzing…")
+                } icon: {
+                    ProgressView()
                 }
+            case .painting(let f):
+                Label {
+                    Text("Painting… \(Int(f * 100))%")
+                } icon: {
+                    ProgressView()
+                }
+            case .done where showOriginal:
+                Text("Original")
+            case .done where showSavedBadge:
+                Label {
+                    Text("Saved to Photos")
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill")
+                }
+                .accessibilityIdentifier("saved-badge")
+            default:
+                EmptyView()
             }
-            .font(.footnote.weight(.medium))
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .glassEffect(.regular, in: .capsule)
-            .padding(.bottom, 8)
         }
+        .font(.footnote.weight(.medium))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .glassEffect(.regular, in: .capsule)
+        .padding(.bottom, 8)
         .animation(.snappy, value: model.phase)
         .animation(.snappy, value: showOriginal)
         .animation(.snappy, value: showSavedBadge)
@@ -133,29 +131,26 @@ struct EditorView: View {
             Button {
                 model.clearImage()
             } label: {
-                Image(systemName: "xmark")
+                Label(String(localized: "Close"), systemImage: "xmark")
             }
-            .accessibilityLabel(String(localized: "Close"))
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button {
                 Task { await model.prepareShare() }
             } label: {
-                Image(systemName: "square.and.arrow.up")
+                Label(String(localized: "Share"), systemImage: "square.and.arrow.up")
             }
             .disabled(!model.hasResult || model.exportProgress != nil)
-            .accessibilityLabel(String(localized: "Share"))
             .accessibilityIdentifier("share-button")
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button {
                 Task { await model.saveToPhotos() }
             } label: {
-                Image(systemName: "square.and.arrow.down")
+                Label(String(localized: "Save to Photos"), systemImage: "square.and.arrow.down")
             }
             .buttonStyle(.glassProminent)
             .disabled(!model.hasResult || model.exportProgress != nil)
-            .accessibilityLabel(String(localized: "Save to Photos"))
             .accessibilityIdentifier("save-button")
         }
     }

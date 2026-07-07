@@ -116,7 +116,9 @@ private struct StagePager: View {
                             .multilineTextAlignment(.center)
                     }
                     .padding(.horizontal, 24)
-                    .padding(.bottom, 24)
+                    // Clears the page-control dots the TabView draws at its
+                    // bottom edge, which would otherwise sit on the text.
+                    .padding(.bottom, 60)
                 }
                 .tag(info.stage)
             }
@@ -137,9 +139,8 @@ private struct StagePager: View {
                         shareItem = StageShareItem(image: image)
                     }
                 } label: {
-                    Image(systemName: "square.and.arrow.up")
+                    Label(String(localized: "Share"), systemImage: "square.and.arrow.up")
                 }
-                .accessibilityLabel(String(localized: "Share"))
                 .accessibilityIdentifier("stage-share")
                 Spacer()
                 Button {
@@ -152,10 +153,10 @@ private struct StagePager: View {
                         }
                     }
                 } label: {
-                    Image(systemName: savedStage == selection
+                    Label(String(localized: "Save to Photos"),
+                          systemImage: savedStage == selection
                           ? "checkmark.circle.fill" : "square.and.arrow.down")
                 }
-                .accessibilityLabel(String(localized: "Save to Photos"))
                 .accessibilityIdentifier("stage-save")
                 .accessibilityValue(savedStage == selection ? "saved" : "")
             }
