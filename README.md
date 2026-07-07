@@ -71,6 +71,24 @@ GUI 支持拖放图片、全部滑杆参数、后台线程渲染（各中间图�
 **用自己的 Photoshop 笔刷**：把笔尖导出为灰度 PNG（白=着色区），
 传路径即可：`python run.py input/cat.png --hard-brush my_brush.png`。
 
+## iOS 应用（流彩 Flowbrush）
+
+`ios/` 下是本管线的原生 iOS 移植（SwiftUI，iOS 27+，Xcode 27）：
+
+- `ios/PainterlyCore/` — 平台无关的 Swift 引擎包，与 Python 版语义对齐
+  （OpenCV 等价原语由 15 个 fixture 数值测试钉住）；附带 macOS CLI
+  `painterly-cli`，输出与 `run.py` 相同的阶段图，便于两边对照。
+- `ios/Flowbrush/` — SwiftUI 应用：选照片即逐笔看着画出来，参数半高面板
+  实时重绘，管线阶段查看器，绘制过程回放，全分辨率重放保存/分享。
+  界面中/英/日三语。
+- `ios/FlowbrushUITests/` — 端到端 UI 测试（iPhone Air 模拟器全流程 + 截图）。
+
+```bash
+cd ios/PainterlyCore && swift test          # 引擎数值对照测试
+swift run -c release painterly-cli ../../input/cat.png   # macOS 端渲染
+# Xcode 打开 ios/Flowbrush.xcodeproj 跑真机/模拟器
+```
+
 ## 代码结构
 
 ```

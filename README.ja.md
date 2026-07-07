@@ -78,6 +78,27 @@ GUI は画像のドラッグ＆ドロップ、全パラメータのスライダ�
 （白 = 着色部）として書き出し、パスを渡すだけ：
 `python run.py input/cat.png --hard-brush my_brush.png`
 
+## iOS アプリ（流彩 Flowbrush）
+
+`ios/` にこのパイプラインのネイティブ iOS 移植（SwiftUI、iOS 27+、Xcode 27）があります：
+
+- `ios/PainterlyCore/` — プラットフォーム非依存の Swift エンジンパッケージ。
+  Python 版とセマンティクスを揃え、OpenCV 等価プリミティブは 15 個の
+  フィクスチャ数値テストで固定。macOS CLI `painterly-cli` 付きで、
+  `run.py` と同じ中間画像を出力して両実装を比較できます。
+- `ios/Flowbrush/` — SwiftUI アプリ：写真を選ぶと一筆ずつ描かれていく
+  様子が見られ、ハーフシートのパラメータ調整は即時再描画、パイプライン
+  ステージビューア、描画プロセス再生、フル解像度での保存/共有に対応。
+  UI は中/英/日の 3 言語。
+- `ios/FlowbrushUITests/` — エンドツーエンド UI テスト（iPhone Air
+  シミュレータでの全フロー + スクリーンショット）。
+
+```bash
+cd ios/PainterlyCore && swift test          # エンジンの数値比較テスト
+swift run -c release painterly-cli ../../input/cat.png   # macOS でレンダリング
+# Xcode で ios/Flowbrush.xcodeproj を開いて実機/シミュレータで実行
+```
+
 ## コード構成
 
 ```
