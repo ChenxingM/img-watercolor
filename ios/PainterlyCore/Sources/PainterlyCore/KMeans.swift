@@ -1,4 +1,5 @@
 import Foundation
+import Accelerate
 
 /// cv2.kmeans equivalent: k-means++ seeding, Lloyd iterations with
 /// TermCriteria(EPS + MAX_ITER), best-of-N attempts by compactness.
@@ -16,9 +17,10 @@ public enum KMeans {
     ) -> Result {
         precondition(!points.isEmpty && k > 0)
         let k = min(k, points.count)
+        let scratch = AssignScratch(points: points, k: k)
         var best: Result? = nil
         for _ in 0..<attempts {
-            let r = runOnce(points, k: k, maxIter: maxIter, epsilon: epsilon, rng: &rng)
+            let r = runOnce(points, k: k, maxIter: maxIter, epsilon: epsilon, rng: &rng, scratch: scratch)
             if best == nil || r.compactness < best!.compactness {
                 best = r
             }
@@ -28,7 +30,7 @@ public enum KMeans {
 
     private static func runOnce(
         _ points: [SIMD3<Float>], k: Int, maxIter: Int, epsilon: Float,
-        rng: inout PainterlyRNG
+        rng: inout PainterlyRNG, scratch: AssignScratch
     ) -> Result {
         var centers = seedPlusPlus(points, k: k, rng: &rng)
         var labels = [Int32](repeating: 0, count: points.count)
@@ -37,7 +39,7 @@ public enum KMeans {
         let eps2 = epsilon * epsilon
 
         for _ in 0..<maxIter {
-            assign(points, centers: centers, labels: &labels)
+            scratch.assign(centers: centers, labels: &labels)
 
             for i in 0..<k { counts[i] = 0; sums[i] = .zero }
             for (i, p) in points.enumerated() {
@@ -62,27 +64,102 @@ public enum KMeans {
             if maxShift2 <= eps2 { break }
         }
 
-        assign(points, centers: centers, labels: &labels)
-        var compactness: Float = 0
-        for (i, p) in points.enumerated() {
-            let d = p - centers[Int(labels[i])]
-            compactness += simd_lengthSquared(d)
-        }
+        let compactness = scratch.assign(centers: centers, labels: &labels, accumulateDistance: true)
         return Result(labels: labels, centers: centers, compactness: compactness)
     }
 
-    private static func assign(_ points: [SIMD3<Float>], centers: [SIMD3<Float>], labels: inout [Int32]) {
-        for (i, p) in points.enumerated() {
-            var bestD: Float = .greatestFiniteMagnitude
-            var bestC: Int32 = 0
-            for (c, ctr) in centers.enumerated() {
-                let d = simd_lengthSquared(p - ctr)
-                if d < bestD {
-                    bestD = d
-                    bestC = Int32(c)
+    /// Nearest-center assignment as one GEMM: argmin_k |p-c|² == argmin_k
+    /// (|c|² - 2 p·c), and the p·c matrix is points(n×3) × centersᵀ(3×k).
+    /// The scalar per-point loop was the whole pipeline's bottleneck at large
+    /// sampling sizes (n·k·iterations·attempts grows to ~10⁹ at max settings).
+    private final class AssignScratch: @unchecked Sendable {
+        private let flat: [Float]          // n×3 row-major
+        private let pointNorms: [Float]    // |p|² per point, for compactness
+        private let n: Int
+        private var scores: [Float]        // n×k GEMM output, reused
+        private let k: Int
+
+        init(points: [SIMD3<Float>], k: Int) {
+            n = points.count
+            self.k = k
+            var f = [Float](repeating: 0, count: n * 3)
+            var norms = [Float](repeating: 0, count: n)
+            for (i, p) in points.enumerated() {
+                f[i * 3] = p.x
+                f[i * 3 + 1] = p.y
+                f[i * 3 + 2] = p.z
+                norms[i] = simd_lengthSquared(p)
+            }
+            flat = f
+            pointNorms = norms
+            scores = [Float](repeating: 0, count: n * k)
+        }
+
+        @discardableResult
+        func assign(
+            centers: [SIMD3<Float>], labels: inout [Int32],
+            accumulateDistance: Bool = false
+        ) -> Float {
+            let kc = centers.count
+            var cFlat = [Float](repeating: 0, count: kc * 3)
+            var cNorm = [Float](repeating: 0, count: kc)
+            for (i, c) in centers.enumerated() {
+                cFlat[i * 3] = c.x
+                cFlat[i * 3 + 1] = c.y
+                cFlat[i * 3 + 2] = c.z
+                cNorm[i] = simd_lengthSquared(c)
+            }
+            // scores = -2 · P · Cᵀ
+            flat.withUnsafeBufferPointer { p in
+                cFlat.withUnsafeBufferPointer { c in
+                    scores.withUnsafeMutableBufferPointer { s in
+                        cblas_sgemm(
+                            CblasRowMajor, CblasNoTrans, CblasTrans,
+                            Int32(n), Int32(kc), 3,
+                            -2, p.baseAddress, 3, c.baseAddress, 3,
+                            0, s.baseAddress, Int32(kc))
+                    }
                 }
             }
-            labels[i] = bestC
+            var total: Float = 0
+            scores.withUnsafeBufferPointer { s in
+                labels.withUnsafeMutableBufferPointer { l in
+                    if accumulateDistance {
+                        for i in 0..<n {
+                            let row = i * kc
+                            var bestD = cNorm[0] + s[row]
+                            var bestC: Int32 = 0
+                            for c in 1..<kc {
+                                let d = cNorm[c] + s[row + c]
+                                if d < bestD { bestD = d; bestC = Int32(c) }
+                            }
+                            l[i] = bestC
+                            total += max(0, bestD + pointNorms[i])
+                        }
+                    } else {
+                        let lBase = l.baseAddress!
+                        let sBase = s.baseAddress!
+                        let workers = max(1, min(ProcessInfo.processInfo.activeProcessorCount, n / 4096))
+                        let per = (n + workers - 1) / workers
+                        cNorm.withUnsafeBufferPointer { cn in
+                            let cnBase = cn.baseAddress!
+                            DispatchQueue.concurrentPerform(iterations: workers) { wi in
+                                for i in (wi * per)..<min((wi + 1) * per, n) {
+                                    let row = sBase + i * kc
+                                    var bestD = cnBase[0] + row[0]
+                                    var bestC: Int32 = 0
+                                    for c in 1..<kc {
+                                        let d = cnBase[c] + row[c]
+                                        if d < bestD { bestD = d; bestC = Int32(c) }
+                                    }
+                                    lBase[i] = bestC
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return total
         }
     }
 

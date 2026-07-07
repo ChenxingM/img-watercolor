@@ -25,6 +25,9 @@ final class AppModel {
 
     private(set) var sourceImage: RGB8Image?
     private(set) var sourceUIImage: UIImage?
+    // One session per photo: it caches K-Means/flow intermediates so slider
+    // scrubs only re-run the stages whose parameters changed.
+    private var session: PipelineSession?
 
     // MARK: Parameters
 
@@ -70,6 +73,7 @@ final class AppModel {
         cancelAllWork()
         sourceImage = rgb
         sourceUIImage = uiImage
+        session = PipelineSession(input: rgb)
         stages = [:]
         result = nil
         frames = []
@@ -87,6 +91,7 @@ final class AppModel {
         cancelAllWork()
         sourceImage = nil
         sourceUIImage = nil
+        session = nil
         stages = [:]
         result = nil
         frames = []
@@ -130,7 +135,7 @@ final class AppModel {
     }
 
     func startRender() {
-        guard let source = sourceImage, let sourceUI = sourceUIImage else { return }
+        guard let session, let sourceUI = sourceUIImage else { return }
         renderToken?.cancel()
         replayTask?.cancel()
         isReplaying = false
@@ -146,8 +151,8 @@ final class AppModel {
         let (stream, continuation) = AsyncStream.makeStream(of: RenderEvent.self)
         Task.detached(priority: .userInitiated) {
             var frames: [Data] = []
-            let result = Pipeline.run(
-                source, params: p,
+            let result = session.run(
+                params: p,
                 onStage: { s, img in
                     guard s != .original else { return }
                     if let cg = img.makeCGImage() { continuation.yield(.stage(s, cg)) }

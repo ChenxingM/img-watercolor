@@ -1,5 +1,6 @@
 import Foundation
 import Accelerate
+import os
 
 /// All tunables of the render pipeline, mirroring the Python PARAMS_DEFAULT
 /// (the reference implementation this port must stay in lockstep with).
@@ -67,24 +68,94 @@ public struct PipelineResult: Sendable {
     public var paletteColors: [SIMD3<UInt8>]
 }
 
-public enum Pipeline {
+/// Re-renders of the same photo cache their parameter-independent
+/// intermediates here: scrubbing a brush slider must not re-run K-Means or
+/// the flow analysis, whose inputs didn't change. Each cache slot is keyed by
+/// exactly the parameters that feed that stage.
+///
+/// Thread-safety: the app cancels an in-flight render cooperatively, so a new
+/// run can briefly overlap the dying one. The lock only guards cache slots;
+/// overlapping runs may duplicate a computation but never corrupt one.
+public final class PipelineSession: @unchecked Sendable {
 
-    /// Runs the full photo → painting pipeline.
+    public let input: RGB8Image
+
+    private struct QuantKey: Equatable {
+        var pixels: Int
+        var palette: Int
+        var colorSpace: ColorSpace
+        var posterizeBlur: Float
+        var seed: UInt64
+    }
+    private struct QuantData {
+        var quant: RGB8Image
+        var pal: [SIMD3<UInt8>]
+        var counts: [Int]
+        var poster: RGB8Image
+        var pedge: GrayImage
+        var swatch: RGB8Image
+        var wheel: RGB8Image
+    }
+
+    private struct FlowKey: Equatable {
+        var resolution: Int
+        var normalBlur: Float
+    }
+    private struct FlowData {
+        var cw: Int
+        var ch: Int
+        var gx: GrayImage
+        var gy: GrayImage
+        var theta: GrayImage
+        var coh: GrayImage
+        var grayVis: RGB8Image
+        var nmap: RGB8Image
+        var fmap: RGB8Image
+    }
+
+    private struct DensityKey: Equatable {
+        var quant: QuantKey
+        var flow: FlowKey
+    }
+    private struct DensityData {
+        var dens: GrayImage
+        var densSorted: [Float]
+    }
+
+    private let lock = OSAllocatedUnfairLock()
+    private var quantCache: (QuantKey, QuantData)?
+    private var flowCache: (FlowKey, FlowData)?
+    private var densityCache: (DensityKey, DensityData)?
+
+    public init(input: RGB8Image) {
+        self.input = input
+    }
+
+    /// Runs the photo → painting pipeline, reusing cached stages when their
+    /// input parameters are unchanged.
     /// - onStage: fires as soon as each intermediate image exists (live UI).
     /// - onPaintProgress: throttled painting progress with a canvas snapshot
     ///   (~120 over the whole paint; also the replay frame source).
     /// - shouldContinue: polled between stages and every few hundred strokes;
     ///   returning false abandons the render (parameter scrubbing cancels
     ///   in-flight work without waiting for a full pass).
-    public static func run(
-        _ input: RGB8Image,
+    public func run(
         params p: PipelineParams = PipelineParams(),
         brushes: BrushLibrary = BrushLibrary(),
         onStage: ((PipelineStage, RGB8Image) -> Void)? = nil,
         onPaintProgress: ((Float, RGB8Image) -> Void)? = nil,
         shouldContinue: (() -> Bool)? = nil
     ) -> PipelineResult? {
-        var rng = PainterlyRNG(seed: p.seed)
+        let benchClock = ContinuousClock()
+        var benchLast = benchClock.now
+        func bench(_ label: String) {
+            let now = benchClock.now
+            let secs = Double((now - benchLast) / .seconds(1))
+            if ProcessInfo.processInfo.environment["PAINTERLY_BENCH"] != nil {
+                print("[bench] \(label.padding(toLength: 14, withPad: " ", startingAt: 0)) \(String(format: "%.3f", secs))s")
+            }
+            benchLast = now
+        }
         var stages: [PipelineStage: RGB8Image] = [:]
         func stage(_ s: PipelineStage, _ img: RGB8Image) {
             stages[s] = img
@@ -93,67 +164,118 @@ public enum Pipeline {
         func cancelled() -> Bool { shouldContinue.map { !$0() } ?? false }
 
         stage(.original, input)
+        bench("start")
 
         // Summarize: tiny + blurred + quantized. Shapes and colors are
         // deliberately destroyed here; every later stage samples this.
-        var small = Ops.resizeToLongSide(input, p.pixels)
-        if p.posterizeBlur > 0 {
-            small = Ops.gaussianBlur(small, sigma: p.posterizeBlur)
+        let quantKey = QuantKey(
+            pixels: p.pixels, palette: p.palette, colorSpace: p.colorSpace,
+            posterizeBlur: p.posterizeBlur, seed: p.seed)
+        var quantData = lock.withLock { quantCache?.0 == quantKey ? quantCache?.1 : nil }
+        if quantData == nil {
+            // The quantizer draws from its own stream: sharing one RNG with
+            // the stroke stages would shift every stroke whenever a cache hit
+            // skips K-Means, making output depend on cache state.
+            var qrng = PainterlyRNG(seed: p.seed)
+            var small = Ops.resizeToLongSide(input, p.pixels)
+            if p.posterizeBlur > 0 {
+                small = Ops.gaussianBlur(small, sigma: p.posterizeBlur)
+            }
+            let (quant, labels, pal, counts) = Palette.quantize(
+                small, k: p.palette, space: p.colorSpace, rng: &qrng)
+            let data = QuantData(
+                quant: quant,
+                pal: pal,
+                counts: counts,
+                poster: Palette.posterizeEdges(labels: labels, quantized: quant),
+                pedge: Palette.edgeMask(labels: labels),
+                swatch: Palette.paletteSwatch(pal),
+                wheel: Palette.colorWheel(pal, counts: counts))
+            lock.withLock { quantCache = (quantKey, data) }
+            quantData = data
         }
-        let (quant, labels, pal, counts) = Palette.quantize(small, k: p.palette, space: p.colorSpace, rng: &rng)
-        let poster = Palette.posterizeEdges(labels: labels, quantized: quant)
-        let pedge = Palette.edgeMask(labels: labels)
-        stage(.quantized, quant)
-        stage(.posterizeEdges, poster)
+        guard let q = quantData else { return nil }
+        stage(.quantized, q.quant)
+        stage(.posterizeEdges, q.poster)
+        bench("quantize")
         if cancelled() { return nil }
 
         // Orientation field at canvas resolution.
-        let ana = Ops.resizeToLongSide(input, p.resolution)
-        let cw = ana.width, ch = ana.height
-        var gray = Ops.grayFromRGB(ana)
-        gray = Ops.gaussianBlur(gray, sigma: max(0.5, p.normalBlur))
-        let (gx, gy) = FlowMap.gradients(gray)
-        let nmap = FlowMap.normalMap(gx: gx, gy: gy)
-        let (theta, coh) = FlowMap.flowField(gx: gx, gy: gy, smoothSigma: max(2, Float(p.resolution) * 0.02))
-        let fmap = FlowMap.flowMapVis(theta: theta, coherence: coh)
-
-        var grayVis = RGB8Image(width: gray.width, height: gray.height)
-        for i in 0..<gray.data.count {
-            let v = UInt8(min(max(gray.data[i] * 255, 0), 255))
-            grayVis.data[i * 3] = v
-            grayVis.data[i * 3 + 1] = v
-            grayVis.data[i * 3 + 2] = v
+        let flowKey = FlowKey(resolution: p.resolution, normalBlur: p.normalBlur)
+        var flowData = lock.withLock { flowCache?.0 == flowKey ? flowCache?.1 : nil }
+        if flowData == nil {
+            let ana = Ops.resizeToLongSide(input, p.resolution)
+            var gray = Ops.grayFromRGB(ana)
+            gray = Ops.gaussianBlur(gray, sigma: max(0.5, p.normalBlur))
+            let (gx, gy) = FlowMap.gradients(gray)
+            let (theta, coh) = FlowMap.flowField(
+                gx: gx, gy: gy, smoothSigma: max(2, Float(p.resolution) * 0.02))
+            var grayVis = RGB8Image(width: gray.width, height: gray.height)
+            for i in 0..<gray.data.count {
+                let v = UInt8(min(max(gray.data[i] * 255, 0), 255))
+                grayVis.data[i * 3] = v
+                grayVis.data[i * 3 + 1] = v
+                grayVis.data[i * 3 + 2] = v
+            }
+            let data = FlowData(
+                cw: ana.width, ch: ana.height, gx: gx, gy: gy,
+                theta: theta, coh: coh, grayVis: grayVis,
+                nmap: FlowMap.normalMap(gx: gx, gy: gy),
+                fmap: FlowMap.flowMapVis(theta: theta, coherence: coh))
+            lock.withLock { flowCache = (flowKey, data) }
+            flowData = data
         }
-        stage(.grayBlur, grayVis)
-        stage(.normalMap, nmap)
-        stage(.flowMap, fmap)
+        guard let f = flowData else { return nil }
+        let cw = f.cw, ch = f.ch
+        stage(.grayBlur, f.grayVis)
+        stage(.normalMap, f.nmap)
+        stage(.flowMap, f.fmap)
+        bench("flow")
         if cancelled() { return nil }
 
-        let peAna = Ops.resizeBilinear(pedge, width: cw, height: ch)
-        let dens = Density.densityMap(gx: gx, gy: gy, posterEdge: peAna, sigma: max(2, Float(p.resolution) * 0.03))
-        // One sort feeds all three thresholds.
-        var densSorted = dens.data
-        vDSP_vsort(&densSorted, vDSP_Length(densSorted.count), 1)
-        let hardT = Ops.percentileOfSorted(densSorted, p.hardQuantile * 100)
-        let stdT = Ops.percentileOfSorted(densSorted, p.standardQuantile * 100)
-        let detailT = Ops.percentileOfSorted(densSorted, 75)
+        let densityKey = DensityKey(quant: quantKey, flow: flowKey)
+        var densityData = lock.withLock { densityCache?.0 == densityKey ? densityCache?.1 : nil }
+        if densityData == nil {
+            let peAna = Ops.resizeBilinear(q.pedge, width: cw, height: ch)
+            let dens = Density.densityMap(
+                gx: f.gx, gy: f.gy, posterEdge: peAna,
+                sigma: max(2, Float(p.resolution) * 0.03))
+            // One sort feeds all the quantile thresholds.
+            var densSorted = dens.data
+            vDSP_vsort(&densSorted, vDSP_Length(densSorted.count), 1)
+            let data = DensityData(dens: dens, densSorted: densSorted)
+            lock.withLock { densityCache = (densityKey, data) }
+            densityData = data
+        }
+        guard let d = densityData else { return nil }
+        let dens = d.dens
+        let hardT = Ops.percentileOfSorted(d.densSorted, p.hardQuantile * 100)
+        let stdT = Ops.percentileOfSorted(d.densSorted, p.standardQuantile * 100)
+        let detailT = Ops.percentileOfSorted(d.densSorted, 75)
         stage(.density, Density.densityVis(dens, hardThreshold: hardT))
-        stage(.paletteSwatch, Palette.paletteSwatch(pal))
-        stage(.colorWheel, Palette.colorWheel(pal, counts: counts))
+        stage(.paletteSwatch, q.swatch)
+        stage(.colorWheel, q.wheel)
+        bench("density+vis")
         if cancelled() { return nil }
 
         // Paint target: the quantized image upscaled to canvas size. Bilinear
         // upscaling invents in-between colors along cell borders, so re-snap
         // every pixel to the palette to restore clean posterize cells.
-        var targetU8 = Ops.resizeBilinear(quant, width: cw, height: ch)
-        targetU8 = Palette.applyPalette(targetU8, pal)
+        var targetU8 = Ops.resizeBilinear(q.quant, width: cw, height: ch)
+        targetU8 = Palette.applyPalette(targetU8, q.pal)
         if p.saturation != 1 {
             targetU8 = ColorSpaces.scaleSaturation(targetU8, by: p.saturation)
         }
         let target = targetU8.toFloat01()
+        bench("target")
 
         let bs = p.brushSize
-        let engine = PaintEngine(target: target, theta: theta, coherence: coh, density: dens, rng: rng, brushes: brushes)
+        // Offset stream so stroke randomness is independent of whether the
+        // quantizer ran or was served from cache.
+        let rng = PainterlyRNG(seed: p.seed ^ 0x9E3779B97F4A7C15)
+        let engine = PaintEngine(
+            target: target, theta: f.theta, coherence: f.coh, density: dens,
+            rng: rng, brushes: brushes)
 
         func styleOf(_ d: Float) -> String {
             if d > hardT { return p.hardBrush }
@@ -203,8 +325,10 @@ public enum Pipeline {
             tagOf: { _ in .hard },
             maxLenFactor: p.brushLength)
         if cancelled() { return nil }
+        bench("makeStrokes")
 
         stage(.strokesDebug, renderDebug(height: ch, width: cw, strokes: main + detail))
+        bench("debugvis")
 
         // The detail layer paints dry (wet 0) so contours bite instead of
         // smearing into the underpainting.
@@ -238,6 +362,7 @@ public enum Pipeline {
             if !finished { return nil }
             layers.append(StrokeLayer(strokes: sorted, wet: spec.wet))
         }
+        bench("paint")
 
         let low = canvas.toU8Clipped01()
         let final: RGB8Image
@@ -248,6 +373,7 @@ public enum Pipeline {
             final = low
         }
         stage(.painting, final)
+        bench("upscale")
 
         return PipelineResult(
             strokeCount: total,
@@ -257,7 +383,25 @@ public enum Pipeline {
             canvasWidth: cw,
             canvasHeight: ch,
             baseColor: baseColor,
-            paletteColors: pal)
+            paletteColors: q.pal)
+    }
+}
+
+public enum Pipeline {
+
+    /// One-shot convenience over PipelineSession for callers that render a
+    /// photo once (the CLI); interactive callers should hold a session.
+    public static func run(
+        _ input: RGB8Image,
+        params p: PipelineParams = PipelineParams(),
+        brushes: BrushLibrary = BrushLibrary(),
+        onStage: ((PipelineStage, RGB8Image) -> Void)? = nil,
+        onPaintProgress: ((Float, RGB8Image) -> Void)? = nil,
+        shouldContinue: (() -> Bool)? = nil
+    ) -> PipelineResult? {
+        PipelineSession(input: input).run(
+            params: p, brushes: brushes, onStage: onStage,
+            onPaintProgress: onPaintProgress, shouldContinue: shouldContinue)
     }
 
     /// Replays the stroke layers on a canvas of the source photo's size.

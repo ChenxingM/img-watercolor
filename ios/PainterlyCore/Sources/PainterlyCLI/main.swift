@@ -33,6 +33,7 @@ var args = Array(CommandLine.arguments.dropFirst())
 var params = PipelineParams()
 var fullRes = false
 var fullResFast = false
+var rerun = false
 var outDir = "output-swift"
 var inputPath: String? = nil
 
@@ -61,6 +62,7 @@ while !args.isEmpty {
     case "--seed": params.seed = UInt64(value())!
     case "--full-res": fullRes = true
     case "--full-res-fast": fullResFast = true
+    case "--rerun": rerun = true
     case "--out": outDir = value()
     default:
         if a.hasPrefix("--") { fail("unknown option \(a)") }
@@ -76,10 +78,21 @@ let out = URL(fileURLWithPath: outDir).appendingPathComponent(name)
 try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
 let t0 = Date()
-guard var result = Pipeline.run(
-    input, params: params,
+let session = PipelineSession(input: input)
+guard var result = session.run(
+    params: params,
     onStage: { s, img in savePNG(img, out.appendingPathComponent("\(s.rawValue).png").path) })
 else { fail("pipeline aborted") }
+
+// Session-cache probe: rerun with only a brush change; quantize/flow should
+// be served from cache (visible with PAINTERLY_BENCH=1).
+if rerun {
+    var p2 = params
+    p2.brushSize += 1
+    let tr = Date()
+    _ = session.run(params: p2)
+    print(String(format: "[rerun] %.2fs", Date().timeIntervalSince(tr)))
+}
 
 if (fullRes || fullResFast) && max(input.width, input.height) > max(result.canvasWidth, result.canvasHeight) {
     let t1 = Date()
