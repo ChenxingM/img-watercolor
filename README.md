@@ -55,6 +55,7 @@ GUI 支持拖放图片、全部滑杆参数、后台线程渲染（各中间图�
 | `--posterize-blur` | 2 | 量化前高斯 σ |
 | `--normal-blur` | 8 | 求梯度前高斯 σ |
 | `--brush-size` | 15 | 基准笔刷半径（画布 px） |
+| `--brush-length` | 3.0 | 笔触长度上限（半径的倍数），实际还受色块边界截断 |
 | `--hard-brush` | triangle | 轮廓/高密度处（triangle/charcoal/…） |
 | `--standard-brush` | flat | 中等密度 |
 | `--soft-brush` | soft | 大面/低反差处（soft/oil/pastel） |
