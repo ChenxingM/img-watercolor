@@ -34,6 +34,8 @@ def main():
     ap.add_argument("--strokes", type=float, default=1.0, help="笔触密度倍率")
     ap.add_argument("--wet", type=float, default=0.18, help="湿画法混色比例 0..1")
     ap.add_argument("--out-long", type=int, default=1080, help="最终输出长边像素")
+    ap.add_argument("--full-res", action="store_true",
+                    help="把笔触按比例重放到原图分辨率重绘（覆盖 --out-long，较慢）")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--process-gif", action="store_true", help="输出逐笔绘制过程动画")
     args = ap.parse_args()
@@ -60,8 +62,8 @@ def main():
             brush_size=args.brush_size, hard_brush=args.hard_brush,
             standard_brush=args.standard_brush, soft_brush=args.soft_brush,
             strokes_scale=args.strokes, wet=args.wet,
-            out_long=args.out_long, seed=args.seed,
-            process_gif=args.process_gif,
+            out_long=args.out_long, full_render=args.full_res,
+            seed=args.seed, process_gif=args.process_gif,
         )
         print(f"[done] {path.name}: {info['strokes']} strokes, "
               f"{time.time() - t0:.1f}s -> {info['out']}")

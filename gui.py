@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from painterly import run_pipeline
+from painterly.strokes import render_at_scale
 
 STAGES = [
     ("1_original", "Original"),
@@ -129,6 +130,36 @@ class Worker(QThread):
             self.failed.emit(f"{type(e).__name__}: {e}")
 
 
+class FullResWorker(QThread):
+    progress = Signal(int, int)
+    done = Signal(str)
+    failed = Signal(str)
+
+    def __init__(self, layers, canvas_hw, base_color, scale, out_hw, path):
+        super().__init__()
+        self.layers, self.canvas_hw = layers, canvas_hw
+        self.base_color, self.scale = base_color, scale
+        self.out_hw, self.path = out_hw, path
+
+    def run(self):
+        try:
+            total = sum(len(s) for s, _ in self.layers)
+            count = [0]
+
+            def cb(_i, _canvas):
+                count[0] += 1
+                if count[0] % 50 == 0 or count[0] == total:
+                    self.progress.emit(count[0], total)
+
+            canvas = render_at_scale(self.layers, self.canvas_hw, self.base_color,
+                                     self.scale, out_hw=self.out_hw, on_stroke=cb)
+            img = (np.clip(canvas, 0, 1) * 255).astype(np.uint8)
+            cv2.imwrite(self.path, cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+            self.done.emit(self.path)
+        except Exception as e:  # noqa: BLE001 - surface anything to the UI
+            self.failed.emit(f"{type(e).__name__}: {e}")
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -137,6 +168,8 @@ class MainWindow(QMainWindow):
         self.img_rgb = None
         self.img_path = None
         self.worker = None
+        self.full_worker = None
+        self.result = None
         self.frames = []
         self.final = None
         self._replay_timer = QTimer(self)
@@ -211,6 +244,9 @@ class MainWindow(QMainWindow):
         self.btn_save = QPushButton("Save Image")
         self.btn_save.setEnabled(False)
         self.btn_save.clicked.connect(self.save_image)
+        self.btn_save_full = QPushButton("Save Full Res")
+        self.btn_save_full.setEnabled(False)
+        self.btn_save_full.clicked.connect(self.save_full_res)
         self.btn_draw = QPushButton("Draw")
         self.btn_draw.setObjectName("primary")
         self.btn_draw.clicked.connect(self.start_draw)
@@ -220,6 +256,7 @@ class MainWindow(QMainWindow):
         actions.addWidget(self.status, stretch=1)
         actions.addWidget(self.btn_process)
         actions.addWidget(self.btn_save)
+        actions.addWidget(self.btn_save_full)
         actions.addWidget(self.btn_draw)
         root.addLayout(actions)
 
@@ -263,9 +300,10 @@ class MainWindow(QMainWindow):
         for key, _ in STAGES:
             self.tiles[key].clear()
         self._set_tile("1_original", self.img_rgb)
-        self.frames, self.final = [], None
+        self.frames, self.final, self.result = [], None, None
         self.btn_process.setEnabled(False)
         self.btn_save.setEnabled(False)
+        self.btn_save_full.setEnabled(False)
         self.status.setText(f"Loaded {self.img_path.name} "
                             f"({self.img_rgb.shape[1]}x{self.img_rgb.shape[0]}). Press Draw.")
 
@@ -303,6 +341,7 @@ class MainWindow(QMainWindow):
         self.btn_draw.setEnabled(False)
         self.btn_process.setEnabled(False)
         self.btn_save.setEnabled(False)
+        self.btn_save_full.setEnabled(False)
         self.status.setText("Analyzing…")
         out_dir = Path("output") / self.img_path.stem
         self.worker = Worker(self.img_rgb.copy(), out_dir, self.gather_params())
@@ -321,11 +360,13 @@ class MainWindow(QMainWindow):
         self.status.setText(f"Painting… {frac * 100:.0f}%")
 
     def on_done(self, res, elapsed):
+        self.result = res
         self.frames = res.get("frames") or []
         self.final = res.get("final")
         self.btn_draw.setEnabled(True)
         self.btn_process.setEnabled(bool(self.frames))
         self.btn_save.setEnabled(self.final is not None)
+        self.btn_save_full.setEnabled(res.get("layers") is not None)
         self.status.setText(
             f"Done — {res['strokes']} strokes in {elapsed:.1f}s. Saved to {res['out']}\\")
 
@@ -360,6 +401,45 @@ class MainWindow(QMainWindow):
         if path:
             cv2.imwrite(path, cv2.cvtColor(self.final, cv2.COLOR_RGB2BGR))
             self.status.setText(f"Saved {path}")
+
+    def save_full_res(self):
+        if not self.result or self.result.get("layers") is None:
+            return
+        default = str(Path("output") / f"{self.img_path.stem}_painting_full.png")
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Save Full Resolution", default, "PNG (*.png);;JPEG (*.jpg)")
+        if path:
+            self._start_full_res(path)
+
+    def _start_full_res(self, path):
+        res = self.result
+        ch, cw = res["canvas_hw"]
+        scale = max(self.img_rgb.shape[:2]) / max(ch, cw)
+        self.btn_draw.setEnabled(False)
+        self.btn_save.setEnabled(False)
+        self.btn_save_full.setEnabled(False)
+        self.status.setText("Rendering full resolution…")
+        self.full_worker = FullResWorker(
+            res["layers"], res["canvas_hw"], res["base_color"], scale,
+            self.img_rgb.shape[:2], path)
+        self.full_worker.progress.connect(
+            lambda i, n: self.status.setText(f"Rendering full resolution… {i}/{n}"))
+        self.full_worker.done.connect(self._on_full_done)
+        self.full_worker.failed.connect(self._on_full_failed)
+        self.full_worker.start()
+
+    def _on_full_done(self, path):
+        self.btn_draw.setEnabled(True)
+        self.btn_save.setEnabled(True)
+        self.btn_save_full.setEnabled(True)
+        self.status.setText(f"Saved {path}")
+
+    def _on_full_failed(self, msg):
+        self.btn_draw.setEnabled(True)
+        self.btn_save.setEnabled(True)
+        self.btn_save_full.setEnabled(True)
+        self.status.setText("Full-res render failed.")
+        QMessageBox.critical(self, "Image Processing", msg)
 
 
 def main():

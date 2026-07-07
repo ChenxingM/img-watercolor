@@ -13,7 +13,7 @@ import numpy as np
 import cv2
 
 from . import palette as P, flowmap as F, density as D
-from .strokes import PaintEngine, render_debug
+from .strokes import PaintEngine, render_at_scale, render_debug
 from .utils import resize_to_long_side, save_rgb
 
 PARAMS_DEFAULT = dict(
@@ -34,6 +34,7 @@ PARAMS_DEFAULT = dict(
     wet=0.18,               # 湿画法：落笔前与画布已有颜色的混合比例
     saturation=1.15,
     out_long=1080,
+    full_render=False,      # 输出时把笔触按比例重放到原图分辨率重绘（而非插值放大）
     seed=42,
     process_gif=False,
 )
@@ -117,7 +118,8 @@ def run_pipeline(img_rgb: np.ndarray, out_dir, on_stage=None, on_paint_progress=
     engine = PaintEngine(target, theta_p, coh_p, dens_p, rng=rng)
 
     # 底色：画布 = 画面均色，大号软刷铺底
-    canvas = np.ones_like(target) * target.reshape(-1, 3).mean(axis=0)
+    base_color = target.reshape(-1, 3).mean(axis=0)
+    canvas = np.ones_like(target) * base_color
     under = engine.make_strokes(
         spacing=bs * 2.0 / p["strokes_scale"],
         size_of=lambda d: bs * rng.uniform(1.3, 1.7),
@@ -167,11 +169,16 @@ def run_pipeline(img_rgb: np.ndarray, out_dir, on_stage=None, on_paint_progress=
 
     use_cb = cb if (want_frames or on_paint_progress) else None
     # 细节层不做湿混色——轮廓要"咬"得住，不能被底色带糊
-    for layer, w_ in ((under, p["wet"]), (main, p["wet"]), (detail, 0.0)):
+    layers = [(under, p["wet"]), (main, p["wet"]), (detail, 0.0)]
+    for layer, w_ in layers:
         PaintEngine.render(canvas, layer, wet=w_, on_stroke=use_cb)
 
     low = (np.clip(canvas, 0, 1) * 255).astype(np.uint8)
-    if p["out_long"] > max(ch, cw):
+    if p["full_render"] and max(img_rgb.shape[:2]) > max(ch, cw):
+        s = max(img_rgb.shape[:2]) / max(ch, cw)
+        big = render_at_scale(layers, (ch, cw), base_color, s, out_hw=img_rgb.shape[:2])
+        final = (np.clip(big, 0, 1) * 255).astype(np.uint8)
+    elif p["out_long"] > max(ch, cw):
         s = p["out_long"] / max(ch, cw)
         final = cv2.resize(low, (round(cw * s), round(ch * s)), interpolation=cv2.INTER_CUBIC)
     else:
@@ -189,7 +196,8 @@ def run_pipeline(img_rgb: np.ndarray, out_dir, on_stage=None, on_paint_progress=
 
     _overview(out)
     return dict(strokes=total, out=str(out),
-                frames=frames if collect_frames else None, final=final)
+                frames=frames if collect_frames else None, final=final,
+                layers=layers, canvas_hw=(ch, cw), base_color=base_color)
 
 
 def _overview(out: Path):

@@ -110,17 +110,21 @@ class PaintEngine:
         return strokes
 
     @staticmethod
-    def render(canvas, strokes, wet=0.0, on_stroke=None):
+    def render(canvas, strokes, wet=0.0, on_stroke=None, scale=1.0):
         """按明度由暗到亮排序后逐笔盖章（油画顺序：暗色打底，亮色后上）。
         wet: 湿画法——落笔前和画布已有颜色掺和的比例，笔触之间才会互相"带色"。
+        混色结果不写回 Stroke，同一批笔触才能在不同分辨率上重复重放。
+        scale: 笔触坐标/半径 → 画布像素的缩放比。
         canvas: float RGB 0..1，就地修改。"""
         h, w = canvas.shape[:2]
         for i, st in enumerate(sorted(strokes, key=lambda s: s.lum)):
+            color = st.color
             if wet > 0:
                 mx, my = st.points[len(st.points) // 2]
-                under = canvas[int(np.clip(my, 0, h - 1)), int(np.clip(mx, 0, w - 1))]
-                st.color = st.color * (1 - wet) + under * wet
-            _draw_stroke(canvas, st)
+                under = canvas[int(np.clip(my * scale, 0, h - 1)),
+                               int(np.clip(mx * scale, 0, w - 1))]
+                color = color * (1 - wet) + under * wet
+            _draw_stroke(canvas, st, color, scale)
             if on_stroke is not None:
                 on_stroke(i, canvas)
         return canvas
@@ -142,10 +146,24 @@ def render_debug(shape_hw, strokes, scale=2):
     return img
 
 
-def _draw_stroke(canvas, st: Stroke):
+def render_at_scale(layers, canvas_hw, base_color, scale, out_hw=None, on_stroke=None):
+    """把已生成的笔触按 scale 重放到大画布上重绘（输出完整分辨率用）。
+    与插值放大不同：印章在目标分辨率下重新采样，笔触边缘保持干净的软边。
+    layers: [(strokes, wet), ...]，按绘制顺序。
+    out_hw: 显式指定输出尺寸（如原图精确尺寸），省略则按 scale 取整。"""
+    if out_hw is None:
+        out_hw = (int(round(canvas_hw[0] * scale)), int(round(canvas_hw[1] * scale)))
+    canvas = np.ones((*out_hw, 3), np.float32) * base_color
+    for strokes, wet in layers:
+        PaintEngine.render(canvas, strokes, wet=wet, on_stroke=on_stroke, scale=scale)
+    return canvas
+
+
+def _draw_stroke(canvas, st: Stroke, color, scale=1.0):
     h, w = canvas.shape[:2]
-    pts = st.points
-    spacing = max(1.0, st.radius * 0.25)
+    pts = st.points if scale == 1.0 else [(x * scale, y * scale) for x, y in st.points]
+    radius = st.radius * scale
+    spacing = max(1.0, radius * 0.25)
     # 沿折线等距重采样出盖章位置
     stamp_pts = [pts[0]]
     acc = 0.0
@@ -172,7 +190,7 @@ def _draw_stroke(canvas, st: Stroke):
         t = j / (n - 1) if n > 1 else 0.5
         floor = {"hard": 0.85, "standard": 0.65, "soft": 0.50}.get(st.tag, 0.55)
         envelope = floor + (1 - floor) * np.sin(np.pi * t) ** 0.7
-        alpha = get_stamp(st.style, st.radius, -ang) * (st.opacity * envelope)
+        alpha = get_stamp(st.style, radius, -ang) * (st.opacity * envelope)
         d = alpha.shape[0]
         x0, y0 = int(round(x)) - d // 2, int(round(y)) - d // 2
         x1, y1 = x0 + d, y0 + d
@@ -183,4 +201,4 @@ def _draw_stroke(canvas, st: Stroke):
         a = alpha[sy0:sy1, sx0:sx1, None]
         region = canvas[max(0, y0):min(h, y1), max(0, x0):min(w, x1)]
         region *= (1 - a)
-        region += st.color * a
+        region += color * a
