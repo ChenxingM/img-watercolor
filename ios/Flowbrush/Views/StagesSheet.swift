@@ -6,6 +6,7 @@ import PainterlyCore
 struct StagesSheet: View {
     @Bindable var model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @State private var shareItem: StageShareItem?
 
     private var available: [StageInfo] {
         StageInfo.all.filter { model.stages[$0.stage] != nil }
@@ -20,6 +21,9 @@ struct StagesSheet: View {
                             card(for: info)
                         }
                         .buttonStyle(.plain)
+                        .contextMenu {
+                            stageActions(for: info.stage)
+                        }
                     }
                 }
                 .padding()
@@ -27,7 +31,8 @@ struct StagesSheet: View {
             .navigationTitle(String(localized: "Pipeline"))
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: PipelineStage.self) { stage in
-                StagePager(model: model, selection: stage, onDone: { dismiss() })
+                StagePager(model: model, selection: stage,
+                           shareItem: $shareItem, onDone: { dismiss() })
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -35,6 +40,27 @@ struct StagesSheet: View {
                         .accessibilityIdentifier("stages-done")
                 }
             }
+        }
+        .sheet(item: $shareItem) { item in
+            ActivityView(items: [item.image])
+                .presentationDetents([.medium, .large])
+                .ignoresSafeArea()
+        }
+    }
+
+    @ViewBuilder
+    private func stageActions(for stage: PipelineStage) -> some View {
+        Button {
+            Task { await model.saveStageImage(stage) }
+        } label: {
+            Label(String(localized: "Save to Photos"), systemImage: "square.and.arrow.down")
+        }
+        Button {
+            if let image = model.stages[stage] {
+                shareItem = StageShareItem(image: image)
+            }
+        } label: {
+            Label(String(localized: "Share"), systemImage: "square.and.arrow.up")
         }
     }
 
@@ -53,11 +79,18 @@ struct StagesSheet: View {
     }
 }
 
+struct StageShareItem: Identifiable {
+    let id = UUID()
+    let image: UIImage
+}
+
 private struct StagePager: View {
     @Bindable var model: AppModel
     @State var selection: PipelineStage
+    @Binding var shareItem: StageShareItem?
     // The sheet's dismiss, not this pushed view's own (which would only pop).
     let onDone: () -> Void
+    @State private var savedStage: PipelineStage?
 
     private var available: [StageInfo] {
         StageInfo.all.filter { model.stages[$0.stage] != nil }
@@ -98,6 +131,35 @@ private struct StagePager: View {
                 Button(String(localized: "Done")) { onDone() }
                     .accessibilityIdentifier("stages-done")
             }
+            ToolbarItemGroup(placement: .bottomBar) {
+                Button {
+                    if let image = model.stages[selection] {
+                        shareItem = StageShareItem(image: image)
+                    }
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .accessibilityLabel(String(localized: "Share"))
+                .accessibilityIdentifier("stage-share")
+                Spacer()
+                Button {
+                    let stage = selection
+                    Task {
+                        if await model.saveStageImage(stage) {
+                            savedStage = stage
+                            try? await Task.sleep(for: .seconds(2))
+                            if savedStage == stage { savedStage = nil }
+                        }
+                    }
+                } label: {
+                    Image(systemName: savedStage == selection
+                          ? "checkmark.circle.fill" : "square.and.arrow.down")
+                }
+                .accessibilityLabel(String(localized: "Save to Photos"))
+                .accessibilityIdentifier("stage-save")
+                .accessibilityValue(savedStage == selection ? "saved" : "")
+            }
         }
+        .sensoryFeedback(.success, trigger: savedStage) { _, new in new != nil }
     }
 }

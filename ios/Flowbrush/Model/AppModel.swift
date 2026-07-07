@@ -264,6 +264,20 @@ final class AppModel {
         }
     }
 
+    /// Saves an intermediate stage image as displayed (canvas resolution;
+    /// stages are analysis artifacts, not paintings worth a full-res replay).
+    @discardableResult
+    func saveStageImage(_ stage: PipelineStage) async -> Bool {
+        guard let image = stages[stage] else { return false }
+        do {
+            try await PhotoSaver.save(image)
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
     func prepareShare() async {
         shareImage = await fullResImage()
     }

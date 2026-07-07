@@ -10,6 +10,21 @@
 		FB0000200000000000000001 /* PainterlyCore in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000210000000000000001 /* PainterlyCore */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		FB00001B0000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FB0000090000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FB0000050000000000000001;
+			remoteInfo = Flowbrush;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		FB0000040000000000000001 /* Flowbrush.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Flowbrush.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FB0000120000000000000001 /* FlowbrushUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FlowbrushUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		FB0000010000000000000001 /* Flowbrush */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
@@ -22,6 +37,24 @@
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		FB0000150000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB0000220000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FB0000200000000000000001 /* PainterlyCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		FB0000020000000000000001 = {
@@ -43,41 +76,6 @@
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
-
-/* Begin PBXFileReference section */
-		FB0000040000000000000001 /* Flowbrush.app */ = {
-			isa = PBXFileReference;
-			explicitFileType = wrapper.application;
-			includeInIndex = 0;
-			path = Flowbrush.app;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		FB0000120000000000000001 /* FlowbrushUITests.xctest */ = {
-			isa = PBXFileReference;
-			explicitFileType = wrapper.cfbundle;
-			includeInIndex = 0;
-			path = FlowbrushUITests.xctest;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-/* End PBXFileReference section */
-
-/* Begin PBXFrameworksBuildPhase section */
-		FB0000150000000000000001 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		FB0000220000000000000001 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				FB0000200000000000000001 /* PainterlyCore in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXNativeTarget section */
 		FB0000050000000000000001 /* Flowbrush */ = {
@@ -170,23 +168,22 @@
 		};
 /* End PBXProject section */
 
-/* Begin PBXContainerItemProxy section */
-		FB00001B0000000000000001 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = FB0000090000000000000001 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = FB0000050000000000000001;
-			remoteInfo = Flowbrush;
+/* Begin PBXResourcesBuildPhase section */
+		FB0000080000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
 		};
-/* End PBXContainerItemProxy section */
-
-/* Begin PBXTargetDependency section */
-		FB00001A0000000000000001 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = FB0000050000000000000001 /* Flowbrush */;
-			targetProxy = FB00001B0000000000000001 /* PBXContainerItemProxy */;
+		FB0000160000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
 		};
-/* End PBXTargetDependency section */
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		FB0000070000000000000001 /* Sources */ = {
@@ -205,22 +202,13 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
-/* Begin PBXResourcesBuildPhase section */
-		FB0000080000000000000001 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
+/* Begin PBXTargetDependency section */
+		FB00001A0000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FB0000050000000000000001 /* Flowbrush */;
+			targetProxy = FB00001B0000000000000001 /* PBXContainerItemProxy */;
 		};
-		FB0000160000000000000001 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXResourcesBuildPhase section */
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		FB00000B0000000000000001 /* Debug */ = {
@@ -290,6 +278,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = GMHWNK9UP7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Flowbrush;
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Flowbrush saves finished paintings to your photo library.";
@@ -319,6 +308,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = GMHWNK9UP7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Flowbrush;
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Flowbrush saves finished paintings to your photo library.";
@@ -378,20 +368,20 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		FB00000A0000000000000001 /* Build configuration list for PBXProject "Flowbrush" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				FB00000B0000000000000001 /* Debug */,
-				FB00000C0000000000000001 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		FB0000060000000000000001 /* Build configuration list for PBXNativeTarget "Flowbrush" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				FB00000D0000000000000001 /* Debug */,
 				FB00000E0000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FB00000A0000000000000001 /* Build configuration list for PBXProject "Flowbrush" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FB00000B0000000000000001 /* Debug */,
+				FB00000C0000000000000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

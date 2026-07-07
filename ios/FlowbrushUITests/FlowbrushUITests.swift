@@ -50,6 +50,24 @@ final class FlowbrushUITests: XCTestCase {
         if firstCard.exists {
             firstCard.tap()
             snap(app, "07-stage-detail")
+
+            // Save the intermediate stage image; the button flips to a
+            // checkmark (accessibility value "saved") on success.
+            let stageSave = app.buttons["stage-save"]
+            XCTAssertTrue(stageSave.waitForExistence(timeout: 5))
+            stageSave.tap()
+            let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+            var stageSaved = false
+            for _ in 0..<60 {
+                if stageSave.value as? String == "saved" {
+                    stageSaved = true
+                    break
+                }
+                if alert.exists { allowPhotoPermission(alert) }
+                usleep(500_000)
+            }
+            XCTAssertTrue(stageSaved, "stage save confirmation did not appear")
+            snap(app, "07b-stage-saved")
         }
         app.buttons["stages-done"].firstMatch.tap()
 
