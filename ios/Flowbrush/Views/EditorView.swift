@@ -17,7 +17,11 @@ struct EditorView: View {
                 canvas
             }
             // Overlay so the transient chip can never nudge the canvas layout.
-            .overlay(alignment: .bottom) { statusChip }
+            // Only mounted with content: an "empty" chip still renders its
+            // glass capsule.
+            .overlay(alignment: .bottom) {
+                if chipVisible { statusChip }
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
             .safeAreaInset(edge: .bottom) { bottomControls }
@@ -82,6 +86,14 @@ struct EditorView: View {
         }
         .accessibilityLabel(String(localized: "Painting canvas"))
         .accessibilityHint(String(localized: "Touch and hold to compare with the original photo"))
+    }
+
+    private var chipVisible: Bool {
+        switch model.phase {
+        case .analyzing, .painting: true
+        case .done: showOriginal || showSavedBadge
+        case .empty: false
+        }
     }
 
     @ViewBuilder
