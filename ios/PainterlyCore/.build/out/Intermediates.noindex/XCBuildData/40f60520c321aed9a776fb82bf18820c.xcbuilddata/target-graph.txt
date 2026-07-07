@@ -1,0 +1,4 @@
+Target dependency graph (2 targets)
+Target 'painterly-cli-product' in project 'PainterlyCore'
+➜ Explicit dependency on target 'PainterlyCore' in project 'PainterlyCore'
+Target 'PainterlyCore' in project 'PainterlyCore' (no dependencies)

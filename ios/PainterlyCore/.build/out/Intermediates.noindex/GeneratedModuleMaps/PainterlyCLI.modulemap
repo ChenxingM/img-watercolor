@@ -1,0 +1,4 @@
+module PainterlyCLI {
+header "PainterlyCLI-Swift.h"
+export *
+}
