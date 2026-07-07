@@ -3,8 +3,9 @@ import Synchronization
 import PainterlyCore
 
 /// Cross-thread cancellation handle: the engine polls it from its render
-/// thread while the UI flips it from the main actor.
-final class CancelToken: Sendable {
+/// thread while the UI flips it from the main actor (hence nonisolated —
+/// the app target defaults new types to MainActor).
+nonisolated final class CancelToken: Sendable {
     private let flag = Mutex(false)
     func cancel() { flag.withLock { $0 = true } }
     var isCancelled: Bool { flag.withLock { $0 } }
@@ -73,6 +74,11 @@ final class AppModel {
         canvasImage = nil
         fullResCache = nil
         startRender()
+    }
+
+    func loadSamplePhoto() {
+        guard let sample = UIImage(named: "SamplePhoto") else { return }
+        loadImage(sample)
     }
 
     func clearImage() {

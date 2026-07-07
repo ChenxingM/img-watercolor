@@ -3,7 +3,7 @@ import PainterlyCore
 
 /// Curated parameter bundles surfaced as one-tap styles. Values come from the
 /// tuning notes in the reference implementation's README.
-struct StylePreset: Identifiable, Hashable {
+struct StylePreset: Identifiable {
     let id: String
     let name: String.LocalizationValue
     let symbol: String

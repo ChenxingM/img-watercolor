@@ -8,7 +8,7 @@ struct ContentView: View {
     var body: some View {
         Group {
             if model.phase == .empty {
-                EmptyStateView(pickedItem: $pickedItem)
+                EmptyStateView(model: model, pickedItem: $pickedItem)
             } else {
                 EditorView(model: model, pickedItem: $pickedItem)
             }

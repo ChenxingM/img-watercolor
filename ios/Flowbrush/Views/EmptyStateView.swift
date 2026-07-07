@@ -2,6 +2,7 @@ import SwiftUI
 import PhotosUI
 
 struct EmptyStateView: View {
+    var model: AppModel
     @Binding var pickedItem: PhotosPickerItem?
 
     var body: some View {
@@ -26,7 +27,17 @@ struct EmptyStateView: View {
                     .padding(.vertical, 4)
             }
             .buttonStyle(.glassProminent)
-            .padding(.bottom, 48)
+            .accessibilityIdentifier("choose-photo")
+            Button {
+                model.loadSamplePhoto()
+            } label: {
+                Text("Try a Sample")
+                    .font(.subheadline)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("try-sample")
+            .padding(.top, 4)
+            .padding(.bottom, 44)
         }
     }
 }
